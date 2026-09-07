@@ -1,0 +1,78 @@
+---
+title: "Dormancy Overview"
+format: html
+engine: knitr
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Library Database // Seed Dormancy Overview
+:::
+Recovery status: INTACT. Source: Botanical Reference Archive, pre-crash. Attributed: Baskin & Baskin 2004.
+:::
+
+## What Survived
+
+Before the crash, the ship's botanical database held decades of dormancy research. Most of it made it through. This is the framework. Learn it, and you can read almost any seed.
+
+The system comes from Baskin & Baskin (2004), the landmark synthesis of seed dormancy classification. Five classes. Each one describes a different reason a seed refuses to germinate, and a different path to waking it up.
+
+## The Five Classes
+
+| Class | Code | What's blocked |
+|-------|------|----------------|
+| Physiological Dormancy | PD | Embryo is ready, coat is open, but chemistry says no |
+| Morphological Dormancy | MD | Embryo is underdeveloped, needs time to grow |
+| Morphophysiological Dormancy | MPD | Both: small embryo AND a physiological block |
+| Physical Dormancy | PY | Coat is water-impermeable. The embryo never even knows it's wet. |
+| Combinational Dormancy | PY+PD | Coat blocks water AND embryo is physiologically dormant |
+
+## The Decision Tree
+
+When you encounter an unknown seed, start here:
+
+**Step 1: Does the seed imbibe water?**
+
+Place seeds on moist filter paper for 24 hours. Check for swelling.
+
+- **YES, seed swells** -- proceed to Step 2.
+- **NO, seed does not swell** -- you are looking at a coat-imposed barrier. The dormancy class is [PY](py.qmd) or [PY+PD](pypd.qmd). Scarify the coat and observe what follows.
+
+**Step 2 (seed imbibes): Is the embryo fully developed?**
+
+Cut a seed open. Look at the embryo-to-endosperm ratio.
+
+- **YES, embryo fills the seed** -- the block is physiological. Class: [PD](pd.qmd).
+- **NO, embryo is small relative to endosperm** -- the block is at least morphological. Class: [MD](md.qmd) or [MPD](mpd.qmd). Provide embryo-growth conditions and observe. If germination follows, it is MD. If it still refuses, you have MPD.
+
+## Beyond the Five Classes: Fire and Smoke
+
+The Baskin & Baskin system classifies dormancy by mechanism. But some germination cues don't fit neatly into one class. The most important: **smoke and fire**.
+
+**Heat-shock:** Brief exposure to high temperatures (mimicking fire passing over soil) triggers germination in fire-adapted species. This is distinct from scarification. Scarification physically breaches the coat. Heat-shock delivers an ecological signal. Some species need both: heat-shock to open the water gap, then stratification to break a physiological block (see [PY+PD](pypd.qmd) and the Ceanothus examples).
+
+**Smoke-stimulated germination:** One of the most significant recent discoveries in seed science. Certain compounds in smoke, particularly karrikins and the butenolide KAR1, act as germination triggers for fire-adapted flora. Hundreds of species across Australian, South African, Mediterranean, and some Pacific Northwest ecosystems respond to smoke water or karrikin application. The signal tells the seed: fire has cleared the competition. Now is your chance.
+
+Smoke treatment is not a dormancy class. It is a germination cue that may interact with PY, PD, or both. Its inclusion here reflects the expanding frontier of propagation science. If you encounter a fire-adapted species that resists standard treatment, consider smoke.
+
+**Gibberellic acid (GA3):** A plant hormone that can substitute for cold stratification in some species. GA3 tricks the embryo into thinking winter has passed. It works well for many PD species with shallow or intermediate physiological dormancy, where it can replace weeks or months of cold treatment with a 24-hour soak. But it is not universal. Deep PD and most MPD species resist GA3 entirely. *Lomatium dissectum*, for example, does not respond to GA3 -- there is no shortcut. GA3 is a powerful tool when it works, and a waste of time and seed when it doesn't. Knowing which species respond is part of the propagator's craft.
+
+GA3 concentrations in practice range from 100 to 1000 ppm depending on species. Too little does nothing. Too much can cause abnormal elongation or weak seedlings. The right dose for an unknown species is a judgment call, and getting it wrong costs seed.
+
+## Why This Matters
+
+A seed is not broken because it won't germinate. Dormancy is a strategy, written in biology over millions of years. Each class evolved to solve a specific ecological problem: surviving winter, waiting for fire, outlasting drought.
+
+Identifying the class tells you what the seed is waiting for. Your job is to provide it.
+
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference
+:::
+Baskin, C.C. & Baskin, J.M. (2004). A classification system for seed dormancy. *Seed Science Research* 14: 1-16.
+:::
+
+**Pages in this section:**
+[Physiological Dormancy (PD)](pd.qmd) | [Morphological Dormancy (MD)](md.qmd) | [Morphophysiological Dormancy (MPD)](mpd.qmd) | [Physical Dormancy (PY)](py.qmd) | [Combinational Dormancy (PY+PD)](pypd.qmd)

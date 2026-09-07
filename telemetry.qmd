@@ -1,0 +1,265 @@
+---
+title: "Probe Telemetry"
+format: live-html
+engine: knitr
+---
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+{{< include ./_game-engine.qmd >}}
+
+::: {.signal-panel .scanlines style="position: relative;"}
+::: {.signal-label}
+RSV Thunderbird // Probe Telemetry Viewer // Environmental Survey Data
+:::
+::: {.signal-value}
+PROBE TELEMETRY ARCHIVE
+:::
+:::
+
+The automated probe reached the surface **three years before the Thunderbird**. It logged temperature, light, and humidity across four locations: the crashed biodome, the still-sealed propagation lab, the ship's cold storage unit, and exposed planet surface.
+
+This data is your best tool for deciding **when** to sow and **where** to place your pots. Students who read the probe data before committing seed make better choices.
+
+---
+
+```{ojs}
+//| echo: false
+probe_csv = {
+  const resp = await fetch("data/probe-telemetry.csv");
+  if (!resp.ok) return "";
+  return await resp.text();
+}
+```
+
+## Tier 1: Pre-Built Charts (Free)
+
+These charts are always available. No game-day cost. Passive reference.
+
+### Annual Temperature Profiles
+
+```{webr}
+#| edit: false
+#| echo: false
+#| autorun: true
+#| input:
+#|   - probe_csv
+
+if (nchar(probe_csv) == 0) {
+  cat("PROBE DATA NOT YET LOADED.\n")
+} else {
+  probe <- read.csv(textConnection(probe_csv))
+  probe$date <- as.Date(probe$date)
+  probe$month <- as.numeric(format(probe$date, "%m"))
+  probe$year <- as.numeric(format(probe$date, "%Y"))
+  monthly <- aggregate(
+    cbind(lab_temp_mean, dome_temp_mean, surface_temp_mean, cold_store_temp_mean) ~ month + year,
+    data = probe,
+    FUN = mean
+  )
+
+  years <- sort(unique(monthly$year))
+  y1 <- monthly[monthly$year == years[1], ]
+  y1 <- y1[order(y1$month), ]
+
+  par(bg = "#0a0a0a", fg = "#33ff33", col.axis = "#33ff33",
+      col.lab = "#ffb000", col.main = "#ffb000", mar = c(4, 4, 3, 1))
+
+  plot(y1$month, y1$dome_temp_mean, type = "l", col = "#ffb000", lwd = 2,
+       xlab = "Month", ylab = "Temperature (C)",
+       main = paste("Monthly Mean Temperature --", years[1]),
+       xlim = c(1, 12), ylim = c(-5, 28), xaxt = "n")
+  axis(1, at = 1:12, labels = c("J","F","M","A","M","J","J","A","S","O","N","D"),
+       col.axis = "#33ff33")
+  grid(col = "#333333")
+
+  lines(y1$month, y1$surface_temp_mean, col = "#cc6633", lwd = 2)
+  abline(h = 4, col = "#3399ff", lty = 2)
+  abline(h = 21, col = "#ff6666", lty = 2)
+  abline(h = 0, col = "#aaaaaa", lty = 3)
+
+  legend("topright",
+    legend = c("Biodome", "Planet Surface", "Cold Storage (4C)", "Lab (~21C)", "Frost line"),
+    col = c("#ffb000", "#cc6633", "#3399ff", "#ff6666", "#aaaaaa"),
+    lty = c(1, 1, 2, 2, 3), lwd = c(2, 2, 1, 1, 1),
+    cex = 0.65, text.col = "#33ff33", bg = "#1a1a1a")
+}
+```
+
+### Temperature Extremes by Month
+
+```{webr}
+#| edit: false
+#| echo: false
+#| autorun: true
+#| input:
+#|   - probe_csv
+
+if (nchar(probe_csv) == 0) {
+  cat("Waiting for probe data...\n")
+} else {
+  probe <- read.csv(textConnection(probe_csv))
+  probe$date <- as.Date(probe$date)
+  probe$month <- as.numeric(format(probe$date, "%m"))
+  extremes <- aggregate(
+    cbind(dome_temp_min, dome_temp_max, surface_temp_min, surface_temp_max) ~ month,
+    data = probe,
+    FUN = function(x) round(mean(x), 1)
+  )
+  extremes <- extremes[order(extremes$month), ]
+
+  par(bg = "#0a0a0a", fg = "#33ff33", col.axis = "#33ff33",
+      col.lab = "#ffb000", col.main = "#ffb000", mar = c(4, 4, 3, 1))
+
+  plot(extremes$month, extremes$dome_temp_max, type = "l", col = "#ff6666", lwd = 2,
+       xlab = "Month", ylab = "Temperature (C)",
+       main = "Temperature Extremes -- Biodome vs Surface",
+       xlim = c(1, 12), ylim = c(-10, 40), xaxt = "n")
+  axis(1, at = 1:12, labels = c("J","F","M","A","M","J","J","A","S","O","N","D"),
+       col.axis = "#33ff33")
+  grid(col = "#333333")
+
+  lines(extremes$month, extremes$dome_temp_min, col = "#3399ff", lwd = 2)
+  lines(extremes$month, extremes$surface_temp_max, col = "#cc6633", lwd = 2, lty = 2)
+  lines(extremes$month, extremes$surface_temp_min, col = "#6699cc", lwd = 2, lty = 2)
+  abline(h = 0, col = "#aaaaaa", lty = 3)
+
+  legend("topright",
+    legend = c("Dome max", "Dome min", "Surface max", "Surface min", "Frost"),
+    col = c("#ff6666", "#3399ff", "#cc6633", "#6699cc", "#aaaaaa"),
+    lty = c(1, 1, 2, 2, 3), lwd = 2,
+    cex = 0.65, text.col = "#33ff33", bg = "#1a1a1a")
+}
+```
+
+### Frost Events
+
+```{webr}
+#| edit: false
+#| echo: false
+#| autorun: true
+#| input:
+#|   - probe_csv
+
+if (nchar(probe_csv) == 0) {
+  cat("Waiting for probe data...\n")
+} else {
+  probe <- read.csv(textConnection(probe_csv))
+  probe$date <- as.Date(probe$date)
+  probe$month <- as.numeric(format(probe$date, "%m"))
+  frost_days <- probe[probe$surface_temp_min < 0, ]
+  frost_by_month <- table(frost_days$month)
+
+  par(bg = "#0a0a0a", fg = "#33ff33", col.axis = "#33ff33",
+      col.lab = "#ffb000", col.main = "#ffb000", mar = c(4, 4, 3, 1))
+
+  months <- 1:12
+  counts <- rep(0, 12)
+  for (m in names(frost_by_month)) counts[as.integer(m)] <- frost_by_month[m]
+
+  barplot(counts, names.arg = c("J","F","M","A","M","J","J","A","S","O","N","D"),
+          col = "#3399ff", border = "#33ff33",
+          main = "Frost Events by Month (Surface Temp < 0C)",
+          ylab = "Days with frost", xlab = "Month",
+          col.axis = "#33ff33", col.lab = "#ffb000", col.main = "#ffb000")
+}
+```
+
+---
+
+## Tier 2: Guided Exploration (1 Game-Day)
+
+::: {.signal-panel}
+::: {.signal-label}
+DATA ANALYSIS STATION // COST: 1 GAME-DAY
+:::
+Answer the probe questions below. Each one reveals something about how the planet's environment works. Type your R code and press Run.
+:::
+
+### Question 1: When does the biodome cross below 10C?
+
+Cold-sensitive seeds need temperatures above 10C to germinate. When is the biodome safe?
+
+```{webr}
+#| edit: true
+
+# The probe data is loaded as 'probe' with columns:
+#   date, lab_temp_mean, dome_temp_mean, surface_temp_mean,
+#   cold_store_temp_mean, dome_temp_min, dome_temp_max, etc.
+#
+# Find which months have mean biodome temp below 10C.
+# Hint: aggregate by month, then filter.
+
+# YOUR CODE HERE:
+
+
+```
+
+### Question 2: What is the longest frost-free window on the surface?
+
+Seeds sown outside need frost-free days. How long is the safe window?
+
+```{webr}
+#| edit: true
+
+# Find the longest consecutive run of days where
+# surface_temp_min >= 0.
+#
+# Hint: use rle() on a logical vector.
+
+# YOUR CODE HERE:
+
+
+```
+
+### Question 3: Compare year-to-year variability
+
+Is the biodome consistent across years, or do some years run hotter?
+
+```{webr}
+#| edit: true
+
+# Plot dome_temp_mean for each year, overlaid on the same
+# month axis. Are the curves similar or different?
+#
+# Hint: split by year, plot each with lines().
+
+# YOUR CODE HERE:
+
+
+```
+
+---
+
+## Tier 3: Free Analysis (2 Game-Days)
+
+::: {.signal-panel}
+::: {.signal-label}
+OPEN CONSOLE // COST: 2 GAME-DAYS
+:::
+Full probe dataset loaded. No prompts. Ask your own questions.
+:::
+
+```{webr}
+#| edit: true
+
+# The full probe telemetry dataset is available as 'probe'.
+# Columns: date, lab_temp_mean/min/max, dome_temp_mean/min/max,
+#          surface_temp_mean/min/max, cold_store_temp_mean/min/max,
+#          surface_light_mean, dome_humidity_mean
+#
+# Explore freely. Some ideas:
+#   - When does surface light peak? Does it correlate with temperature?
+#   - How stable is cold storage? (Should be ~4C always)
+#   - Is the lab warmer in summer or constant year-round?
+
+
+```
+
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Probe Telemetry
+:::
+Data covers 3 years of continuous recording. Sensor readings every minute, summarized daily. Temperature in Celsius. Light in accumulated joules. The probe's instruments survived better than the ship.
+:::

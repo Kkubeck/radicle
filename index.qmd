@@ -1,0 +1,89 @@
+---
+title: "Radicle"
+format: live-html
+engine: knitr
+---
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.hero-splash .bg-thunderbird .scanlines style="position: relative; text-align: center; padding: 2rem;"}
+::: {.signal-label}
+RSV Thunderbird // Germination Bay
+:::
+
+# RADICLE
+
+::: {.signal-value style="font-size: 1rem; margin-top: 0.5rem;"}
+A seed dormancy learning game
+:::
+:::
+
+---
+
+## Mission Log -- Entry 001
+
+The *Thunderbird* is down.
+
+We made it through atmospheric entry but the landing was hard. Hull integrity is holding but the biobank manifest database is corrupted beyond recovery. Thousands of seed packets survived in cold storage, sealed and viable, but the labels sheared off during impact. Specimen numbers are illegible. Cross-reference files are gone.
+
+The seeds are fine. We just don't know what they are.
+
+The germination bay is operational. The microscope took some damage but it works. Half the library database is recoverable. Environmental sensors are online. We have soil, water, light, and time.
+
+Your job: open each packet, figure out what you're looking at, and grow it. These could be the last viable specimens of their kind. Every seed matters.
+
+---
+
+## Your Tools
+
+::: {.signal-panel}
+::: {.signal-label}
+Germination Bay Equipment
+:::
+
+**Microscope** -- examine seed morphology. Is the embryo developed or underdeveloped? Does the coat absorb water? Surface texture, shape, size. Some examinations are destructive (cross-sections cost seed).
+
+**Library** -- ship's botanical database, partially recovered from backup. Family-level records are mostly intact. Genus-level records have gaps. Species-level records are badly corrupted. The more specimens you successfully identify, the more cross-references come back online.
+
+**Data Visualizer** -- environmental monitoring for all compartments. Temperature curves, moisture logs, germination timelines. Fully operational (local sensors, no database dependency).
+
+**Seed Counter** -- automated lot assessment. Magnified view, viability estimates, partitioning tools.
+:::
+
+---
+
+## System Check
+
+```{webr}
+#| edit: false
+#| echo: false
+#| autorun: true
+cat("=== RSV THUNDERBIRD -- GERMINATION BAY ===\n")
+cat("Biocomputer: ONLINE\n")
+cat(paste("R engine:", R.version.string, "\n"))
+cat("\nEquipment status:\n")
+cat("  Microscope .......... OPERATIONAL (minor calibration drift)\n")
+cat("  Library database .... PARTIAL (47% recovered)\n")
+cat("  Data visualizer ..... OPERATIONAL\n")
+cat("  Seed counter ........ OPERATIONAL\n")
+cat("  Cold storage ........ OPERATIONAL (4.1C, stable)\n")
+cat("  Propagation lab ..... OPERATIONAL (21C, heated bench)\n")
+cat("  Biodome ............. OPERATIONAL (cracked panels patched, tempered)\n")
+cat("  Outside perimeter ... ACCESSIBLE (exposed to planet weather)\n")
+cat("\nBiobank: INTACT -- manifest CORRUPTED\n")
+cat("Seed packets recovered: 40\n")
+cat("Packets identified: 0\n")
+cat("\nStatus: AWAITING PROPAGATOR\n")
+```
+
+---
+
+::: {.signal-panel style="text-align: center;"}
+::: {.signal-label}
+Difficulty
+:::
+
+**Easy** -- partial library match available | **Medium** -- family-level data only | **Hard** -- database entry corrupted
+
+Trade seed for microscope time. The fewer resources you burn, the higher your score.
+:::

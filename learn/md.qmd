@@ -1,0 +1,60 @@
+---
+title: "Morphological Dormancy (MD)"
+format: html
+engine: knitr
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Library Database // MD
+:::
+Recovery status: INTACT. The simplest dormancy class in mechanism. The one most often overcomplicated in practice.
+:::
+
+## What It Is
+
+The embryo is not yet fully formed at the time of seed dispersal. It is small relative to the seed cavity, surrounded by endosperm that still needs to be converted. There is no physiological block -- the embryo is not being chemically suppressed. It simply isn't finished yet.
+
+Given time and the right temperature, the embryo will grow to fill the seed. Then germination follows.
+
+## How to Recognize It
+
+Cut a seed in cross-section. The embryo is visibly small -- a fraction of the total seed volume. Compare it to a PD seed of similar size and the difference is clear.
+
+The key diagnostic: provide conditions suitable for embryo growth and the seed germinates relatively promptly. No stratification required. No chemical treatment. Time and moisture and appropriate temperature.
+
+If it takes two winters, you are probably dealing with [MPD](mpd.qmd), not MD.
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference Taxa
+:::
+- *Enemion biternatum* -- the benchmark case. Baskin's work confirmed no physiological block.
+- *Daucus carota* -- carrot; classic MD, familiar to anyone who has grown it from seed
+- *Apium graveolens* -- celery; similarly straightforward
+- *Pulsatilla vernalis* -- alpine pasqueflower
+:::
+
+## The Overthinking Trap
+
+Students of seed science tend to overcomplicate MD. When germination is slow, the instinct is to apply treatment -- to stratify, to scarify, to add GA3. Sometimes that's the right call. With MD, it usually isn't.
+
+Sometimes patience is the protocol.
+
+Check the embryo. If it's small and the seed imbibes freely, provide moisture and warmth and wait. Intervening too early with chemical treatments can disrupt normal embryo growth.
+
+## What Goes Wrong
+
+**Excessive heat.** Embryo growth has a temperature ceiling. Too warm and the process stalls or damages the embryo. Warm does not mean hot.
+
+**Drying out.** The embryo is actively developing. The substrate must stay consistently moist during this phase. Letting it dry out mid-process can arrest development irreversibly.
+
+## A Caution on Aquilegia and Pastinaca
+
+*Aquilegia flavescens* is sometimes reported as MD, but standard protocols include GA3 and cold stratification -- more than pure MD should require. Treat reported dormancy classes as hypotheses, not facts, and watch what your seeds actually do.
+
+*Pastinaca sativa* (parsnip) shows within-species lot variation: some populations are MD, some are MPD. Same species. Different behavior from different source populations. This is not unusual.
+
+---
+
+[Back to Overview](index.qmd) | [Next: Morphophysiological Dormancy](mpd.qmd)

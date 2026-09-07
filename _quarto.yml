@@ -1,0 +1,35 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "*.qmd"
+    - "learn/*.qmd"
+  resources:
+    - "data/*.csv"
+    - "images/*.png"
+    - "images/*.jpeg"
+
+website:
+  title: "Radicle"
+  navbar:
+    left:
+      - text: "My Bench"
+        href: bench.qmd
+      - text: "Mission Board"
+        href: seed-table.qmd
+
+format:
+  html:
+    theme:
+      dark: cyborg
+    css: styles.css
+    include-after-body:
+      text: '<script src="game-state.js"></script><script src="hide-readonly.js"></script><script src="crew-sidebar.js"></script>'
+  live-html:
+    theme:
+      dark: cyborg
+    css: styles.css
+    include-after-body:
+      text: '<script src="game-state.js"></script><script src="hide-readonly.js"></script><script src="crew-sidebar.js"></script>'
+
+engine: knitr

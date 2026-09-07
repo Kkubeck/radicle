@@ -1,0 +1,60 @@
+---
+title: "Physiological Dormancy (PD)"
+format: html
+engine: knitr
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Library Database // PD
+:::
+Recovery status: INTACT. The most common dormancy class in temperate floras. If you work with seeds long enough, you work with this.
+:::
+
+## What It Is
+
+The embryo is fully formed. The seed coat is permeable -- water gets in without trouble. But the seed won't germinate. Something in the chemistry says: not yet.
+
+That chemical block is usually abscisic acid holding the brakes on, with gibberellin levels too low to override it. The seed is physically capable of germinating. It is waiting for a signal that winter has passed.
+
+## How to Recognize It
+
+Imbibition test: the seed swells. Good. Cross-section: the embryo looks complete, well-developed, occupying most of the seed cavity. Then nothing happens. Days pass. The seed sits there, moist and intact, refusing.
+
+That's PD.
+
+## What Breaks It
+
+**Cold-moist stratification** is the primary treatment for most PD species. The seed needs to experience a sustained cool, wet period -- mimicking winter in the soil -- before its dormancy hormone balance shifts.
+
+Typical range: 30-180 days at 4 degrees C, moist substrate (not saturated).
+
+Some species respond to warm stratification instead, or to gibberellic acid (GA3) as a chemical shortcut. But cold-moist is the dominant pattern.
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference Taxa
+:::
+- *Acer saccharum* -- 72 days cold moist
+- *Acer glabrum* -- 180 days cold moist (BC native; patience required)
+- *Asclepias tuberosa* -- 60 days cold moist
+- *Liatris ligulistylis* -- 150 days cold moist
+:::
+
+## What Goes Wrong
+
+**Insufficient cold duration.** The most common failure. The seed gets 30 days when it needed 90. It germinates poorly or not at all. Check the species requirement before you start.
+
+**Temperature too high during stratification.** If the cold room runs warm, you're not providing the right signal. Verify your setup.
+
+**Premature removal from cold.** Some practitioners pull seeds from stratification before the required period because "nothing is happening." The embryo is changing at a biochemical level that isn't visible yet. Trust the protocol.
+
+## The Core Insight
+
+PD is the seed's way of preventing germination during a warm spell in October. The plant evolved in a climate with cold winters; it learned not to trust a single warm week. Cold-moist stratification bypasses that distrust by providing proof -- prolonged proof -- that winter actually came and went.
+
+You are not tricking the seed. You are providing the conditions it was always waiting for.
+
+---
+
+[Back to Overview](index.qmd) | [Next: Morphological Dormancy](md.qmd)

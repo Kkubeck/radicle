@@ -1,0 +1,141 @@
+/* quarto-live v0.1.3 always renders a code editor card for {webr} cells.
+   The reliable signal for read-only cells is Quarto's wrapper attribute. */
+.cell[data-edit="false"] .exercise-cell > .card.exercise-editor,
+.cell.radicle-readonly-cell .exercise-cell > .card.exercise-editor,
+.card.exercise-editor.radicle-hidden {
+  display: none !important;
+}
+
+/* Hide preview-only Quarto chrome tagged by hide-readonly.js. */
+.radicle-preview-hidden {
+  display: none !important;
+}
+
+/* Radicle -- 70s sci-fi / Silent Running aesthetic */
+
+:root {
+  --radicle-amber: #ffb000;
+  --radicle-green: #33ff33;
+  --radicle-dark: #0a0a0a;
+  --radicle-panel: #111111;
+  --radicle-dim: #666666;
+  --radicle-glow: rgba(51, 255, 51, 0.15);
+}
+
+body {
+  font-family: "Courier New", "Lucida Console", monospace;
+  background-color: var(--radicle-dark);
+  color: var(--radicle-green);
+}
+
+.navbar {
+  font-family: "Courier New", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+h1, h2, h3 {
+  color: var(--radicle-amber);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.signal-panel {
+  border: 1px solid var(--radicle-green);
+  background: var(--radicle-panel);
+  padding: 1rem;
+  margin: 1rem 0;
+  box-shadow: 0 0 10px var(--radicle-glow);
+}
+
+.signal-label {
+  color: var(--radicle-amber);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.signal-value {
+  color: var(--radicle-green);
+  font-size: 1.4rem;
+  font-weight: bold;
+}
+
+.pot-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.pot-dot.dormant { background-color: var(--radicle-dim); }
+.pot-dot.germinated { background-color: var(--radicle-green); }
+.pot-dot.failed { background-color: #ff3333; }
+.pot-dot.growing {
+  background-color: var(--radicle-green);
+  box-shadow: 0 0 6px var(--radicle-green);
+}
+
+/* scanline overlay for the Valley Forge aesthetic */
+.scanlines::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.05) 2px,
+    rgba(0, 0, 0, 0.05) 4px
+  );
+  pointer-events: none;
+}
+
+/* Background images for compartment/scene contexts */
+.bg-thunderbird {
+  background: linear-gradient(rgba(10, 10, 10, 0.7), rgba(10, 10, 10, 0.85)),
+              url('images/thunderbird-exterior.jpeg') center/cover no-repeat;
+}
+
+.bg-propagation-lab {
+  background: linear-gradient(rgba(10, 10, 10, 0.6), rgba(10, 10, 10, 0.8)),
+              url('images/propagation-lab.jpeg') center/cover no-repeat;
+}
+
+.bg-biodome {
+  background: linear-gradient(rgba(10, 10, 10, 0.6), rgba(10, 10, 10, 0.8)),
+              url('images/biodome.jpeg') center/cover no-repeat;
+}
+
+.bg-cold-storage {
+  background: linear-gradient(rgba(10, 10, 10, 0.6), rgba(10, 10, 10, 0.8)),
+              url('images/cold-storage.jpeg') center/cover no-repeat;
+}
+
+.bg-warm-bench {
+  background: linear-gradient(rgba(10, 10, 10, 0.6), rgba(10, 10, 10, 0.8)),
+              url('images/warm-bench.jpeg') center/cover no-repeat;
+}
+
+/* Hero splash panel */
+.hero-splash {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--radicle-green);
+  box-shadow: 0 0 20px var(--radicle-glow);
+}
+
+/* Inline scene images */
+.scene-img {
+  width: 100%;
+  max-height: 250px;
+  object-fit: cover;
+  border: 1px solid var(--radicle-dim);
+  margin: 0.5rem 0;
+  filter: sepia(0.15) contrast(1.1);
+}

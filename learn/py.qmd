@@ -1,0 +1,74 @@
+---
+title: "Physical Dormancy (PY)"
+format: html
+engine: knitr
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Library Database // PY
+:::
+Recovery status: INTACT. Well-represented in BC native flora. Four confirmed BC native species in this class.
+:::
+
+## What It Is
+
+The embryo is ready. Fully developed, physiologically active, waiting. The problem is entirely external: the seed coat is water-impermeable. There is a specific structure in the coat -- the water gap -- that is physically sealed. Until that seal breaks, water cannot enter, and the embryo never even receives the signal that conditions are favorable.
+
+The embryo is not dormant. The seed is locked.
+
+## How to Recognize It
+
+**Water test:** Place seeds in water for 24 hours. PY seeds float and do not swell. The coat sheds water rather than absorbing it. This is the diagnostic. Compare to a non-dormant seed of similar size: it sinks, it swells, it softens.
+
+If the seed won't imbibe after 24 hours, you are almost certainly dealing with PY or [PY+PD](pypd.qmd).
+
+## What Breaks It
+
+The coat must be breached. This is called scarification. Two primary methods:
+
+**Mechanical scarification:** Sandpaper, a file, or a knife nick near the hilum. Gentle and controllable. Slow if processing large batches. Best for fragile seeds where heat would be risky.
+
+**Acid scarification:** Concentrated sulfuric acid for a timed period. Effective for hard-coated legumes. Dangerous to handle. Requires precise timing -- too long and the acid reaches the embryo. Not a first-choice method unless the species requires it.
+
+::: {.signal-panel}
+::: {.signal-label}
+Scarification vs. Heat-Shock
+:::
+These are different techniques. Scarification physically breaches the coat through abrasion or acid. Heat-shock uses brief exposure to near-boiling water as an ecological signal, mimicking fire passing over soil. Heat-shock may open the water gap, but the mechanism and intent are distinct. Fire-adapted species like *Ceanothus* respond to heat-shock as a germination cue. See the [PY+PD page](pypd.qmd) for heat-shock protocols.
+:::
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference Taxa -- BC Native Flora
+:::
+- *Lupinus polyphyllus* -- broad-leaved lupine; mechanical scarification
+- *Lupinus sericeus* -- silky lupine; mechanical or acid scarification
+- *Iliamna rivularis* -- mountain hollyhock; classification corrected from PY+PD to PY (insufficient evidence for physiological component)
+:::
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference Taxa -- Additional
+:::
+- *Baptisia australis* -- false indigo; mechanical or acid
+- *Gleditsia triacanthos* -- honeylocust; thick coat, often requires acid
+:::
+
+## The Water Gap
+
+Physical dormancy is not random impermeability. The water gap is a specific anatomical structure that opens in response to environmental cues -- heat, freeze-thaw cycles, fire -- in natural conditions. Scarification mimics those events.
+
+Understanding this changes how you think about treatment. You are not damaging the seed. You are triggering a process that would have happened in the field during a dry summer or after a fire moved through.
+
+## What Goes Wrong
+
+**Too aggressive:** Over-scarification ruptures the seed coat beyond the water gap, exposing or damaging the embryo. The seed germinates poorly or not at all. Err on the side of caution with unfamiliar species.
+
+**Too gentle:** The coat is still sealed. The seed sits in moist substrate and does nothing. If imbibition doesn't follow scarification, the treatment was insufficient.
+
+After scarification, place seeds in water for several hours. If they swell, you've succeeded. If they don't, the coat is still sealed.
+
+---
+
+[Back to Overview](index.qmd) | [Next: Combinational Dormancy](pypd.qmd)

@@ -1,0 +1,62 @@
+---
+title: "Morphophysiological Dormancy (MPD)"
+format: html
+engine: knitr
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Library Database // MPD
+:::
+Recovery status: PARTIAL CORRUPTION -- reconstructed from field notes and cross-referenced sources. This class is complex. So are the records.
+:::
+
+## What It Is
+
+MPD is what happens when a seed has two separate problems at once. The embryo is underdeveloped (morphological), AND there is a physiological block on germination. Fix one problem and you hit the other. You must solve both, in the right sequence.
+
+This is the most demanding dormancy class to work with. Some species require two or three years of correctly sequenced treatment before the first seedling appears.
+
+## How to Recognize It
+
+Cut a seed: small embryo, like MD. But unlike MD, providing embryo-growth conditions alone doesn't result in germination. You provide warmth and moisture, the embryo may or may not grow, but germination refuses. There is a chemical lock in addition to the developmental one.
+
+The distinction from MD is behavioral. MD germinates once the embryo is ready. MPD doesn't, even then.
+
+## What Breaks It
+
+Sequence matters. Which treatment goes first depends on the species.
+
+**Warm then cold:** Some MPD species need a warm period to allow embryo growth, followed by cold stratification to break the physiological block. The embryo develops first, then winter releases it.
+
+**Complex sequences:** Others need cold, then warm, then cold again. Or require GA3 as a substitute for one of the temperature stages. Consult species-specific protocols. There is no universal order.
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference Taxa
+:::
+- *Trillium grandiflorum* -- the benchmark MPD species. Two full winters plus one summer. Deep simple MPD. Do not expect results before year three.
+- *Asarum canadense* -- epicotyl type. Root emerges after first cold period; shoot requires a second cold period. The plant is real before it looks real.
+- *Paeonia ostii* -- same epicotyl pattern as Asarum.
+- *Lomatium dissectum* -- BC native. Deep complex MPD. GA3 does not substitute for proper cold treatment. Do not shortcut this one.
+:::
+
+## Subtypes
+
+**Simple MPD:** One warm and one cold period, or one cold period, depending on species. Multi-season but not extreme.
+
+**Epicotyl MPD:** Radical (root) emergence follows the first treatment. Epicotyl (shoot) emergence requires a second treatment. The seedling develops in stages across two seasons. *Asarum* and *Paeonia* are the classic examples.
+
+**Deep complex MPD:** The most demanding. Temperature alone is insufficient; GA3 may be required, and even then the sequence must be exact. *Lomatium dissectum* belongs here.
+
+## What Goes Wrong
+
+**Wrong sequence.** If you cold-stratify a species that needs warm first, you may see nothing. The embryo never had a chance to develop before the cold arrived.
+
+**Giving up too early.** This is the most common failure. Two years pass, nothing germinates, the seeds look dead, and the trays get tossed. *Trillium* seeds look like nothing for a very long time. Check for radicle emergence before declaring failure.
+
+**Assuming GA3 is universal.** GA3 can substitute for cold in some MPD species but not all. For deep complex types like *Lomatium*, it cannot. Read the specific protocol.
+
+---
+
+[Back to Overview](index.qmd) | [Next: Physical Dormancy](py.qmd)

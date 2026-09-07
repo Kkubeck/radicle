@@ -1,0 +1,64 @@
+---
+title: "Combinational Dormancy (PY+PD)"
+format: html
+engine: knitr
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+RSV Thunderbird // Library Database // PY+PD
+:::
+Recovery status: INTACT, with annotations. Two independent barriers. This class catches practitioners who diagnose from one symptom and stop.
+:::
+
+## What It Is
+
+PY+PD is exactly what it sounds like: physical dormancy and physiological dormancy, both present, both independently blocking germination.
+
+The seed coat is water-impermeable (PY). The embryo is also physiologically dormant (PD). Fix only one and you are still stuck.
+
+## How to Recognize It
+
+The diagnostic unfolds in stages:
+
+1. **Imbibition test:** Seed does not swell in 24 hours. This looks like PY.
+2. **Scarify the coat.** The seed now imbibes. So far, so PY.
+3. **Wait.** The seed sits moist and imbibed and doesn't germinate. This is where the second barrier reveals itself. A pure PY seed would germinate once the coat was breached. This one doesn't.
+
+PY+PD is identified by what happens after you solve the first problem and the seed still refuses.
+
+::: {.signal-panel}
+::: {.signal-label}
+Reference Taxa
+:::
+- *Cercis canadensis* -- redbud. The clearest demonstration. Scarify first, then cold-moist stratify. Without both steps, germination is poor.
+- *Ceanothus velutinus* -- snowbrush; BC native. Heat-shock (brief near-boiling water), then cold-moist stratification. Fire-adapted: the heat signal mimics wildfire passing over soil.
+- *Ceanothus sanguineus* -- redstem ceanothus; BC native. Same heat-shock protocol.
+- *Tilia americana* -- American basswood. Note: population variation is documented -- some lots are PY+PD, others are PD only. Test your lot.
+:::
+
+## What Breaks It
+
+Scarification first, then cold-moist stratification. The order is biologically meaningful.
+
+If you stratify an unscarified seed, the cold period passes and the coat is still sealed. Water never entered. The physiological block may or may not shift, but it doesn't matter -- nothing can germinate through an impermeable coat.
+
+If you scarify and do not stratify, the seed imbibes but remains physiologically blocked. It sits there, moist, not germinating, and eventually rots.
+
+Both steps. In order.
+
+## What Goes Wrong
+
+**Only scarifying.** The most common single-treatment mistake for this class. Germination is low or zero. The practitioner concludes the seeds were dead. In many cases they weren't.
+
+**Only stratifying.** Less common as a mistake because seeds that don't imbibe don't seem like candidates for cold stratification. But it happens, especially when dormancy class is misidentified from literature that is wrong or incomplete.
+
+**Lot variation.** *Tilia cordata* is the documented example. Some seed lots are PY+PD. Others in the same species are PD only. The correct treatment depends on which lot you have, not just which species. If germination after combined treatment is poor, consider whether you're working with PD-only material that was over-treated.
+
+## A Special Case: Geranium carolinianum
+
+Fresh seeds of *Geranium carolinianum* show PY combined with shallow PD. The physiological component is real but labile: it disappears during dry after-ripening storage. Seeds stored dry for a season may need only scarification to germinate. The classification is accurate for fresh seed but the PD component should not be assumed to persist.
+
+---
+
+[Back to Overview](index.qmd) | [Start over: Dormancy Overview](index.qmd)
