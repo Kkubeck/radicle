@@ -1,0 +1,615 @@
+---
+title: "My Bench"
+format: html
+---
+
+```{=html}
+<style>
+.lab-container {
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  border: 1px solid var(--radicle-green);
+  box-shadow: 0 0 20px var(--radicle-glow);
+  overflow: hidden;
+  cursor: default;
+}
+
+.lab-container img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: contrast(1.05) brightness(0.95);
+}
+
+.hotspot {
+  position: absolute;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 2;
+}
+
+.hotspot:hover {
+  border-color: var(--radicle-green);
+  box-shadow: 0 0 15px var(--radicle-glow), inset 0 0 15px rgba(51, 255, 51, 0.08);
+  background: rgba(51, 255, 51, 0.06);
+}
+
+.hotspot:hover .hotspot-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hotspot-label {
+  background: rgba(10, 10, 10, 0.9);
+  color: var(--radicle-green);
+  font-family: "Courier New", monospace;
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  border: 1px solid var(--radicle-green);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: all 0.3s ease;
+  margin-bottom: 4px;
+  pointer-events: none;
+}
+
+.hotspot.active {
+  border-color: var(--radicle-amber) !important;
+  box-shadow: 0 0 20px rgba(255, 176, 0, 0.3) !important;
+}
+
+.hotspot.active .hotspot-label {
+  opacity: 1;
+  transform: translateY(0);
+  color: var(--radicle-amber);
+  border-color: var(--radicle-amber);
+}
+
+.hotspot.is-link::after {
+  content: "\2197";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  color: var(--radicle-green);
+  font-size: 0.8rem;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.hotspot.is-link:hover::after {
+  opacity: 0.7;
+}
+
+/* Panels below the image */
+.lab-panel {
+  display: none;
+  border: 1px solid var(--radicle-green);
+  border-top: none;
+  background: var(--radicle-panel);
+  padding: 1.2rem;
+  margin: 0 auto;
+  max-width: 1200px;
+  animation: panelSlide 0.3s ease;
+}
+
+.lab-panel.visible {
+  display: block;
+}
+
+@keyframes panelSlide {
+  from { opacity: 0; max-height: 0; }
+  to { opacity: 1; max-height: 800px; }
+}
+
+.lab-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--radicle-dim);
+}
+
+.lab-panel-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.lab-panel-close {
+  background: none;
+  border: 1px solid var(--radicle-dim);
+  color: var(--radicle-dim);
+  font-family: "Courier New", monospace;
+  cursor: pointer;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+}
+
+.lab-panel-close:hover {
+  border-color: var(--radicle-green);
+  color: var(--radicle-green);
+}
+
+/* Calendar panel */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  max-width: 350px;
+}
+
+.calendar-day {
+  text-align: center;
+  padding: 4px;
+  font-size: 0.75rem;
+  color: var(--radicle-dim);
+}
+
+.calendar-day.today {
+  color: var(--radicle-green);
+  border: 1px solid var(--radicle-green);
+  font-weight: bold;
+}
+
+.calendar-day.header {
+  color: var(--radicle-amber);
+  font-weight: bold;
+}
+
+.day-display {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: var(--radicle-amber);
+  font-family: "Courier New", monospace;
+}
+
+.advance-btn {
+  background: var(--radicle-panel);
+  border: 2px solid var(--radicle-green);
+  color: var(--radicle-green);
+  font-family: "Courier New", monospace;
+  font-size: 1rem;
+  padding: 8px 24px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: all 0.2s;
+  margin-top: 0.5rem;
+}
+
+.advance-btn:hover {
+  background: rgba(51, 255, 51, 0.1);
+  box-shadow: 0 0 10px var(--radicle-glow);
+}
+
+/* Pot status grid in bench panel */
+.pot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
+.pot-slot {
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--radicle-dim);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  color: var(--radicle-dim);
+  position: relative;
+}
+
+.pot-slot.occupied {
+  border-color: var(--radicle-green);
+}
+
+.pot-slot.germinated {
+  border-color: var(--radicle-green);
+  box-shadow: 0 0 8px var(--radicle-glow);
+}
+
+.pot-slot.failed {
+  border-color: #ff3333;
+}
+
+/* Notebook panel */
+.notebook-entry {
+  border-left: 2px solid var(--radicle-dim);
+  padding-left: 0.8rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.notebook-entry .entry-day {
+  color: var(--radicle-amber);
+  font-weight: bold;
+}
+</style>
+
+<div class="lab-container" id="labMap">
+  <img src="images/lab-bench.png" alt="Propagation Lab - Interactive Bench" />
+
+  <!-- Bookshelf / Ship's Library (upper left, wall shelf) -->
+  <div class="hotspot is-link" id="hs-library"
+       style="left: 0%; top: 17%; width: 19%; height: 28%;"
+       onclick="window.location.href='learn/index.html'">
+    <span class="hotspot-label">Ship's Library</span>
+  </div>
+
+  <!-- Wall Calendar (upper center-left, charts/calendar on wall) -->
+  <div class="hotspot" id="hs-calendar"
+       style="left: 18%; top: 37%; width: 22%; height: 22%;"
+       onclick="togglePanel('calendar')">
+    <span class="hotspot-label">Wall Calendar</span>
+  </div>
+
+  <!-- Lab Notebook (lower left, open book on desk) -->
+  <div class="hotspot" id="hs-notebook"
+       style="left: 23%; top: 59%; width: 13%; height: 19%;"
+       onclick="togglePanel('notebook')">
+    <span class="hotspot-label">Lab Notebook</span>
+  </div>
+
+  <!-- Computer Terminal (center desk, CRT monitor) -->
+  <div class="hotspot is-link" id="hs-terminal"
+       style="left: 43%; top: 38%; width: 11%; height: 26%;"
+       onclick="window.location.href='telemetry.html'">
+    <span class="hotspot-label">Computer Terminal</span>
+  </div>
+
+  <!-- Microscope (center-right on desk) -->
+  <div class="hotspot" id="hs-microscope"
+       style="left: 55%; top: 46%; width: 7%; height: 27%;"
+       onclick="togglePanel('microscope')">
+    <span class="hotspot-label">Microscope</span>
+  </div>
+
+  <!-- Active Pots (right of microscope on desk) -->
+  <div class="hotspot" id="hs-bench"
+       style="left: 63%; top: 54%; width: 14%; height: 17%;"
+       onclick="togglePanel('bench')">
+    <span class="hotspot-label">Active Pots</span>
+  </div>
+
+  <!-- Seed Locker / Biobank (vault door, upper right) -->
+  <div class="hotspot" id="hs-biobank"
+       style="left: 60%; top: 26%; width: 15%; height: 30%;"
+       onclick="togglePanel('biobank')">
+    <span class="hotspot-label">Seed Locker</span>
+  </div>
+
+  <!-- Propagation Bay Access (far right, doorway) -->
+  <div class="hotspot is-link" id="hs-propbay"
+       style="left: 82%; top: 5%; width: 18%; height: 90%;"
+       onclick="window.location.href='play.html'">
+    <span class="hotspot-label">Propagation Bay</span>
+  </div>
+</div>
+
+<!-- ========== PANELS ========== -->
+
+<!-- Calendar Panel -->
+<div class="lab-panel" id="panel-calendar">
+  <div class="lab-panel-header">
+    <h3>Wall Calendar</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
+    <div>
+      <div class="signal-label">Game Day</div>
+      <div class="day-display" id="calendarDay">1</div>
+      <div style="color: var(--radicle-dim); font-size: 0.8rem;" id="calendarDate">Jan 1</div>
+      <button class="advance-btn" onclick="advanceDay()">Advance Day &gt;&gt;</button>
+    </div>
+    <div>
+      <div class="signal-label" style="margin-bottom: 0.3rem;">Season</div>
+      <div id="calendarSeason" style="font-size: 1.2rem;">Winter</div>
+      <div style="margin-top: 0.8rem;">
+        <div class="signal-label" style="margin-bottom: 0.3rem;">Year Progress</div>
+        <div style="width: 200px; height: 8px; background: var(--radicle-dim); border-radius: 4px;">
+          <div id="yearProgress" style="height: 100%; background: var(--radicle-green); border-radius: 4px; width: 0%; transition: width 0.3s;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Notebook Panel -->
+<div class="lab-panel" id="panel-notebook">
+  <div class="lab-panel-header">
+    <h3>Lab Notebook</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div id="notebookEntries">
+    <div style="color: var(--radicle-dim);">No entries yet. Your actions will be logged here as you play.</div>
+  </div>
+</div>
+
+<!-- Microscope Panel -->
+<div class="lab-panel" id="panel-microscope">
+  <div class="lab-panel-header">
+    <h3>Microscope - Seed Examination</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div style="color: var(--radicle-dim);">
+    Select a seed packet to examine under the microscope. Examining seeds costs <span style="color: var(--radicle-amber);">1 game-day</span> but reveals morphological clues about dormancy type.
+    <br><br>
+    <a href="play.html" style="color: var(--radicle-green);">Go to Propagation Bay to examine seeds &gt;&gt;</a>
+  </div>
+</div>
+
+<!-- Propagation Bay Panel -->
+<div class="lab-panel" id="panel-propbay">
+  <div class="lab-panel-header">
+    <h3>Propagation Bay Access</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div style="color: var(--radicle-dim);">
+    The propagation bay contains four growing zones with different environmental profiles:
+    <div style="margin-top: 0.8rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+      <div class="signal-panel" style="padding: 0.6rem; margin: 0;">
+        <div class="signal-label">Biodome</div>
+        <div style="color: var(--radicle-green); font-size: 0.85rem;">Tempered. Seasonal cycle. Best for warm-strat and spring sowing.</div>
+      </div>
+      <div class="signal-panel" style="padding: 0.6rem; margin: 0;">
+        <div class="signal-label">Cold Storage</div>
+        <div style="color: var(--radicle-green); font-size: 0.85rem;">Constant ~4C. Cold stratification. Moist-chill dormancy breaking.</div>
+      </div>
+      <div class="signal-panel" style="padding: 0.6rem; margin: 0;">
+        <div class="signal-label">Propagation Lab</div>
+        <div style="color: var(--radicle-green); font-size: 0.85rem;">Controlled ~21C. Year-round germination. Your main bench.</div>
+      </div>
+      <div class="signal-panel" style="padding: 0.6rem; margin: 0;">
+        <div class="signal-label">Outside</div>
+        <div style="color: var(--radicle-green); font-size: 0.85rem;">Exposed surface. Full seasonal extremes. Natural stratification.</div>
+      </div>
+    </div>
+    <div style="margin-top: 0.8rem;">
+      <a href="play.html" style="color: var(--radicle-green);">Go to Propagation Bay to assign pots to zones &gt;&gt;</a>
+    </div>
+  </div>
+</div>
+
+<!-- Biobank Panel -->
+<div class="lab-panel" id="panel-biobank">
+  <div class="lab-panel-header">
+    <h3>Seed Locker</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div id="biobankContent" style="color: var(--radicle-dim);">Loading seed inventory...</div>
+</div>
+
+<!-- Propagation Bench Panel -->
+<div class="lab-panel" id="panel-bench">
+  <div class="lab-panel-header">
+    <h3>Propagation Bench - Active Pots</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div id="benchContent" style="color: var(--radicle-dim);">Loading bench status...</div>
+</div>
+
+<script>
+(function() {
+  var activePanel = null;
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var SEASONS = {1:'Winter',2:'Winter',3:'Spring',4:'Spring',5:'Spring',6:'Summer',7:'Summer',8:'Summer',9:'Autumn',10:'Autumn',11:'Autumn',12:'Winter'};
+  var DAYS_IN_MONTH = [31,28,31,30,31,30,31,31,30,31,30,31];
+
+  function getState() {
+    // Prefer game engine state; fall back to bench-only state
+    try {
+      if (window.RadicleGame) {
+        var g = RadicleGame.load();
+        return {
+          day: g.day || 1,
+          log: g.log || [],
+          pots: Object.keys(g.pots || {}).map(function(id) {
+            var p = g.pots[id];
+            return { id: p.id, status: p.status, compartment: p.compartment,
+                     germinated: p.germinated_count, seeds: p.seed_count, moisture: p.moisture };
+          }),
+          packets: Object.keys(g.packets || {}).map(function(id) {
+            var pk = g.packets[id];
+            return { id: pk.id, total: pk.total_seed, remaining: pk.seed_remaining, sorted: pk.sorted };
+          })
+        };
+      }
+      var s = localStorage.getItem('radicle_bench');
+      return s ? JSON.parse(s) : { day: 1, name: '', log: [], pots: [], packets: [] };
+    } catch(e) {
+      return { day: 1, name: '', log: [], pots: [], packets: [] };
+    }
+  }
+
+  function saveState(state) {
+    localStorage.setItem('radicle_bench', JSON.stringify(state));
+  }
+
+  function dayToDate(day) {
+    var d = Math.max(1, Math.min(day, 365));
+    var cumulative = 0;
+    for (var m = 0; m < 12; m++) {
+      if (cumulative + DAYS_IN_MONTH[m] >= d) {
+        return { month: m, dayOfMonth: d - cumulative, monthName: MONTHS[m] };
+      }
+      cumulative += DAYS_IN_MONTH[m];
+    }
+    return { month: 11, dayOfMonth: 31, monthName: 'Dec' };
+  }
+
+  function updateCalendar() {
+    var state = getState();
+    var info = dayToDate(state.day);
+    var el = document.getElementById('calendarDay');
+    if (el) el.textContent = state.day;
+    el = document.getElementById('calendarDate');
+    if (el) el.textContent = info.monthName + ' ' + info.dayOfMonth;
+    el = document.getElementById('calendarSeason');
+    if (el) el.textContent = SEASONS[info.month + 1] || 'Winter';
+    el = document.getElementById('yearProgress');
+    if (el) el.style.width = ((state.day / 365) * 100) + '%';
+  }
+
+  function updateNotebook() {
+    var state = getState();
+    var container = document.getElementById('notebookEntries');
+    if (!container) return;
+    if (!state.log || state.log.length === 0) {
+      container.innerHTML = '<div style="color: var(--radicle-dim);">No entries yet. Your actions will be logged here as you play.</div>';
+      return;
+    }
+    var html = '';
+    var entries = state.log.slice(-20).reverse();
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var info = dayToDate(e.day || 1);
+      html += '<div class="notebook-entry"><span class="entry-day">Day ' + (e.day || '?') + ' (' + info.monthName + ' ' + info.dayOfMonth + ')</span> -- ' + (e.text || '') + '</div>';
+    }
+    container.innerHTML = html;
+  }
+
+  function updateBiobank() {
+    var state = getState();
+    var container = document.getElementById('biobankContent');
+    if (!container) return;
+    if (!state.packets || state.packets.length === 0) {
+      container.innerHTML = 'Seed locker is empty.<br><br><a href="play.html" style="color: var(--radicle-green);">Go to Propagation Bay to receive seed packets &gt;&gt;</a>';
+      return;
+    }
+    var html = '<div class="signal-label" style="margin-bottom: 0.5rem;">Assigned Packets</div>';
+    for (var i = 0; i < state.packets.length; i++) {
+      var p = state.packets[i];
+      html += '<div style="margin-bottom: 0.3rem; padding: 4px 0; border-bottom: 1px solid #222;">';
+      html += '<span style="color: var(--radicle-amber);">' + (p.id || 'PKT-?') + '</span>';
+      html += ' | Seeds: ' + (p.remaining || 0) + '/' + (p.total || 0);
+      html += ' | Sorted: ' + (p.sorted ? 'YES' : 'NO');
+      html += '</div>';
+    }
+    container.innerHTML = html;
+  }
+
+  function updateBench() {
+    var state = getState();
+    var container = document.getElementById('benchContent');
+    if (!container) return;
+    if (!state.pots || state.pots.length === 0) {
+      container.innerHTML = 'No active pots on the bench.<br><br><a href="play.html" style="color: var(--radicle-green);">Go to Propagation Bay to sow seeds &gt;&gt;</a>';
+      return;
+    }
+    var html = '<div class="pot-grid">';
+    for (var i = 0; i < state.pots.length; i++) {
+      var pot = state.pots[i];
+      var cls = 'pot-slot';
+      if (pot.status === 'germinated') cls += ' germinated occupied';
+      else if (pot.status === 'failed') cls += ' failed occupied';
+      else cls += ' occupied';
+      html += '<div class="' + cls + '" title="' + (pot.id || '') + ' - ' + (pot.status || 'dormant') + '">';
+      html += '<span style="font-size: 0.55rem;">' + (pot.id || '?') + '</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  // Expose to global scope for onclick handlers
+  window.togglePanel = function(id) {
+    var panel = document.getElementById('panel-' + id);
+    if (!panel) return;
+
+    // Deactivate all hotspots
+    document.querySelectorAll('.hotspot.active').forEach(function(h) {
+      h.classList.remove('active');
+    });
+
+    if (activePanel === id) {
+      panel.classList.remove('visible');
+      activePanel = null;
+      return;
+    }
+
+    // Hide any open panel
+    document.querySelectorAll('.lab-panel.visible').forEach(function(p) {
+      p.classList.remove('visible');
+    });
+
+    panel.classList.add('visible');
+    activePanel = id;
+
+    // Mark hotspot active
+    var hsMap = { calendar: 'hs-calendar', notebook: 'hs-notebook', microscope: 'hs-microscope', biobank: 'hs-biobank', bench: 'hs-bench', propbay: 'hs-propbay' };
+    var hsEl = document.getElementById(hsMap[id]);
+    if (hsEl) hsEl.classList.add('active');
+    // Refresh panel content
+    if (id === 'calendar') updateCalendar();
+    if (id === 'notebook') updateNotebook();
+    if (id === 'biobank') updateBiobank();
+    if (id === 'bench') updateBench();
+
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  window.closePanel = function() {
+    document.querySelectorAll('.lab-panel.visible').forEach(function(p) {
+      p.classList.remove('visible');
+    });
+    document.querySelectorAll('.hotspot.active').forEach(function(h) {
+      h.classList.remove('active');
+    });
+    activePanel = null;
+  };
+
+  window.advanceDay = function() {
+    if (window.RadicleGame) {
+      var gameState = RadicleGame.load();
+      var events = RadicleGame.advanceDay(gameState, 1);
+      RadicleGame.save(gameState);
+      updateCalendar();
+      updateNotebook();
+      updateBiobank();
+      updateBench();
+      // Flash amber if germination happened
+      if (events.length > 0) {
+        var dayEl = document.getElementById('calendarDay');
+        if (dayEl) {
+          dayEl.style.color = 'var(--radicle-green)';
+          setTimeout(function() { dayEl.style.color = 'var(--radicle-amber)'; }, 600);
+        }
+      }
+    } else {
+      // Fallback: bench-only state
+      var state = getState();
+      state.day = Math.min(365, (state.day || 0) + 1);
+      state.log = state.log || [];
+      state.log.push({ day: state.day, text: 'Advanced to new day.' });
+      saveState(state);
+      updateCalendar();
+      updateNotebook();
+    }
+  };
+
+  // Init on load
+  updateCalendar();
+})();
+</script>
+```
+
+::: {.signal-panel style="max-width: 1200px; margin: 1rem auto;"}
+::: {.signal-label}
+RSV Thunderbird // Propagation Lab // Interactive Bench
+:::
+Click any station in the lab above to interact. Hover to see labels. **Computer Terminal** and **Ship's Library** link to other pages. All other stations open panels below the image.
+:::

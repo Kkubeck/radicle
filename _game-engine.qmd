@@ -1,0 +1,312 @@
+```{webr}
+#| edit: false
+#| echo: false
+#| autorun: true
+#| output: false
+#| define:
+#|   - game_state
+#|   - receive_packet
+#|   - sort_seeds
+#|   - scarify_seeds
+#|   - sow_seeds
+#|   - water_pot
+#|   - check_pot
+#|   - get_signal
+#|   - get_compartment_env
+
+# ============================================================
+# RADICLE GAME ENGINE v0.1
+# ============================================================
+
+# --- Game State ---
+# Mutable state held in an environment (persists across webR calls)
+game_state <- new.env(parent = emptyenv())
+game_state$packets <- list()
+game_state$pots <- list()
+game_state$pot_counter <- 0L
+game_state$score <- list(
+  germinations = 0L,
+  genus_correct = 0L,
+  seed_used = 0L,
+  seed_wasted = 0L
+)
+
+# --- Seed Packet (Accession) ---
+receive_packet <- function(taxon_row) {
+  seed_count <- sample(15:40, 1)
+  packet <- list(
+    id = paste0("PKT-", sprintf("%03d", length(game_state$packets) + 1L)),
+    taxon = taxon_row$taxon,
+    genus = taxon_row$genus,
+    family = taxon_row$family,
+    dormancy_class = taxon_row$dormancy_class,
+    dormancy_level = taxon_row$dormancy_level,
+    treatment = taxon_row$treatment,
+    total_seed = seed_count,
+    seed_remaining = seed_count,
+    sorted = FALSE,
+    viable_pct = runif(1, 0.6, 0.95),
+    lots = list()
+  )
+  game_state$packets[[packet$id]] <- packet
+  packet
+}
+
+# --- Mini-Game 1: Seed Sorting ---
+sort_seeds <- function(packet_id, viable_count, questionable_count, discard_count) {
+  pkt <- game_state$packets[[packet_id]]
+  if (is.null(pkt)) return(list(success = FALSE, msg = "Unknown packet"))
+
+  total_sorted <- viable_count + questionable_count + discard_count
+  if (total_sorted != pkt$total_seed) {
+    return(list(
+      success = FALSE,
+      msg = paste0("Must sort all ", pkt$total_seed, " seeds. You sorted ", total_sorted, ".")
+    ))
+  }
+
+  actual_viable <- round(pkt$total_seed * pkt$viable_pct)
+  actual_dead <- pkt$total_seed - actual_viable
+
+  accuracy <- 1 - abs(viable_count - actual_viable) / pkt$total_seed
+  accuracy <- max(0, accuracy)
+
+  pkt$sorted <- TRUE
+  pkt$lots <- list(
+    viable = viable_count,
+    questionable = questionable_count,
+    discarded = discard_count
+  )
+  pkt$seed_remaining <- viable_count + questionable_count
+  game_state$packets[[packet_id]] <- pkt
+
+  list(
+    success = TRUE,
+    accuracy = round(accuracy * 100),
+    msg = paste0(
+      "Sorted. Viable: ", viable_count,
+      " | Questionable: ", questionable_count,
+      " | Discarded: ", discard_count,
+      " | Sort accuracy: ", round(accuracy * 100), "%"
+    )
+  )
+}
+
+# --- Mini-Game 2: Scarification ---
+scarify_seeds <- function(packet_id, method, intensity, seed_count) {
+  pkt <- game_state$packets[[packet_id]]
+  if (is.null(pkt)) return(list(success = FALSE, msg = "Unknown packet"))
+  if (seed_count > pkt$seed_remaining) {
+    return(list(success = FALSE, msg = "Not enough seed remaining"))
+  }
+
+  is_py <- pkt$dormancy_class %in% c("PY", "PY_PD")
+
+  if (method == "mechanical") {
+    survival <- if (intensity <= 3) 0.95
+                else if (intensity <= 6) 0.85
+                else if (intensity <= 8) 0.70
+                else 0.40
+    permeability <- if (is_py) {
+      if (intensity <= 2) 0.2 else if (intensity <= 5) 0.6 else 0.9
+    } else 1.0
+  } else if (method == "hot_water") {
+    survival <- if (intensity <= 3) 0.95
+                else if (intensity <= 6) 0.80
+                else if (intensity <= 8) 0.50
+                else 0.15
+    permeability <- if (is_py) {
+      if (intensity <= 2) 0.1 else if (intensity <= 5) 0.5 else 0.85
+    } else 1.0
+  } else if (method == "acid") {
+    survival <- if (intensity <= 3) 0.90
+                else if (intensity <= 6) 0.75
+                else if (intensity <= 8) 0.55
+                else 0.20
+    permeability <- if (is_py) {
+      if (intensity <= 2) 0.3 else if (intensity <= 6) 0.7 else 0.95
+    } else 1.0
+  } else {
+    return(list(success = FALSE, msg = "Unknown method"))
+  }
+
+  surviving <- round(seed_count * survival)
+  permeable <- round(surviving * permeability)
+  destroyed <- seed_count - surviving
+
+  pkt$seed_remaining <- pkt$seed_remaining - seed_count
+  game_state$packets[[packet_id]] <- pkt
+  game_state$score$seed_wasted <- game_state$score$seed_wasted + destroyed
+
+  list(
+    success = TRUE,
+    surviving = surviving,
+    permeable = permeable,
+    destroyed = destroyed,
+    msg = paste0(
+      method, " scarification (intensity ", intensity, "/10): ",
+      surviving, " survived, ", destroyed, " destroyed. ",
+      permeable, " seeds now permeable."
+    )
+  )
+}
+
+# --- Mini-Game 3: Sowing ---
+sow_seeds <- function(packet_id, seed_count, compartment, media, depth, light) {
+  pkt <- game_state$packets[[packet_id]]
+  if (is.null(pkt)) return(list(success = FALSE, msg = "Unknown packet"))
+  if (seed_count > pkt$seed_remaining) {
+    return(list(success = FALSE, msg = "Not enough seed remaining"))
+  }
+
+  game_state$pot_counter <- game_state$pot_counter + 1L
+  pot_id <- paste0("POT-", sprintf("%04d", game_state$pot_counter))
+
+  pot <- list(
+    id = pot_id,
+    packet_id = packet_id,
+    taxon = pkt$taxon,
+    genus = pkt$genus,
+    dormancy_class = pkt$dormancy_class,
+    treatment = pkt$treatment,
+    seed_count = seed_count,
+    compartment = compartment,
+    media = media,
+    depth = depth,
+    light = light,
+    day_sown = 1L,
+    current_day = 1L,
+    moisture = 60,
+    status = "dormant",
+    germinated_count = 0L,
+    history = list()
+  )
+
+  pkt$seed_remaining <- pkt$seed_remaining - seed_count
+  game_state$packets[[packet_id]] <- pkt
+  game_state$pots[[pot_id]] <- pot
+  game_state$score$seed_used <- game_state$score$seed_used + seed_count
+
+  list(
+    success = TRUE,
+    pot_id = pot_id,
+    msg = paste0(
+      "Sown ", seed_count, " seeds in ", pot_id,
+      " | Compartment: ", compartment,
+      " | Media: ", media,
+      " | Depth: ", depth, "mm",
+      " | Light: ", if (light) "exposed" else "covered"
+    )
+  )
+}
+
+# --- Mini-Game 4: Watering ---
+water_pot <- function(pot_id, amount) {
+  pot <- game_state$pots[[pot_id]]
+  if (is.null(pot)) return(list(success = FALSE, msg = "Unknown pot"))
+
+  old_moisture <- pot$moisture
+  pot$moisture <- min(100, pot$moisture + amount)
+
+  if (pot$moisture > 85) {
+    status_msg <- "WARNING: Overwatered. Rot risk increasing."
+  } else if (pot$moisture >= 40 && pot$moisture <= 65) {
+    status_msg <- "Optimal moisture range."
+  } else if (pot$moisture >= 20) {
+    status_msg <- "Adequate moisture."
+  } else {
+    status_msg <- "Still too dry."
+  }
+
+  pot$history <- c(pot$history, list(list(
+    day = pot$current_day,
+    action = "water",
+    amount = amount,
+    moisture_before = old_moisture,
+    moisture_after = pot$moisture
+  )))
+
+  game_state$pots[[pot_id]] <- pot
+
+  list(
+    success = TRUE,
+    moisture = pot$moisture,
+    msg = paste0(
+      pot_id, ": Moisture ", old_moisture, "% -> ", pot$moisture, "%. ",
+      status_msg
+    )
+  )
+}
+
+# --- Pot Inspection ---
+check_pot <- function(pot_id) {
+  pot <- game_state$pots[[pot_id]]
+  if (is.null(pot)) return(NULL)
+
+  days_elapsed <- pot$current_day - pot$day_sown
+  list(
+    id = pot$id,
+    compartment = pot$compartment,
+    days_elapsed = days_elapsed,
+    moisture = pot$moisture,
+    status = pot$status,
+    seed_count = pot$seed_count,
+    germinated = pot$germinated_count,
+    pct_germination = if (pot$seed_count > 0)
+      round(pot$germinated_count / pot$seed_count * 100) else 0
+  )
+}
+
+# --- Signal System ---
+get_signal <- function(pot_id) {
+  pot <- game_state$pots[[pot_id]]
+  if (is.null(pot)) return("NO DATA")
+
+  if (pot$status == "failed") return("SIGNAL LOST")
+  if (pot$germinated_count > 0 && pot$germinated_count >= pot$seed_count * 0.3)
+    return("STRONG SIGNAL")
+  if (pot$germinated_count > 0) return("SIGNAL DETECTED")
+  if (pot$moisture < 20 || pot$moisture > 85) return("SIGNAL WEAKENING")
+  "NO SIGNAL"
+}
+
+# --- Compartment Environment ---
+# Maps to real UBCBG nursery spaces:
+#   fridge      = walk-in cooler (controlled cold)
+#   warm_bench  = PHN heated bench (controlled warm)
+#   biodome     = PH South (tempered, seasonal, doesn't freeze)
+#   outside     = outdoor beds (fully exposed, frost, rain, wind)
+get_compartment_env <- function(compartment, day) {
+  base <- switch(compartment,
+    fridge = list(temp = 4, humidity = 95, label = "COLD STORAGE"),
+    warm_bench = list(temp = 21, humidity = 70, label = "PROPAGATION LAB"),
+    biodome = list(temp = 14, humidity = 65, label = "BIODOME"),
+    outside = list(temp = 10, humidity = 55, label = "OUTSIDE"),
+    list(temp = 20, humidity = 50, label = "UNKNOWN")
+  )
+
+  if (compartment == "biodome") {
+    # Vancouver-like under glass: seasonal swing, tempered, never freezes
+    # Summer peaks ~28C, winter lows ~6C. Dome buffers extremes.
+    seasonal <- sin((day - 80) / 365 * 2 * pi) * 11
+    base$temp <- round(base$temp + seasonal + rnorm(1, 0, 2), 1)
+    base$temp <- max(4, base$temp)
+    base$humidity <- round(base$humidity + rnorm(1, 0, 8))
+  } else if (compartment == "outside") {
+    # Vancouver-like fully exposed: frost in winter, hot in summer
+    # Summer peaks ~26C, winter lows to -5C. Real weather.
+    seasonal <- sin((day - 80) / 365 * 2 * pi) * 14
+    base$temp <- round(base$temp + seasonal + rnorm(1, 0, 3), 1)
+    base$temp <- max(-8, base$temp)
+    base$humidity <- round(base$humidity + rnorm(1, 0, 10))
+    base$frost <- base$temp <= 0
+  } else {
+    base$temp <- round(base$temp + rnorm(1, 0, 0.5), 1)
+  }
+
+  base$humidity <- max(10, min(100, base$humidity))
+  base
+}
+
+cat("RADICLE ENGINE v0.1 LOADED\n")
+```

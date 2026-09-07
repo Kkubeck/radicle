@@ -1,0 +1,73 @@
+---
+title: "Mission Board"
+format: live-html
+engine: knitr
+---
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.signal-panel .scanlines style="position: relative;"}
+::: {.signal-label}
+RSV Thunderbird // Mission Board // Crew Botanica Operations
+:::
+::: {.signal-value}
+CREW PROPAGATION STATUS
+:::
+:::
+
+The Mission Board tracks every botanist's progress across the shared Grow Deck. In solo mode this is your personal record. In crew mode you see everyone's bays, outcomes visible, methods hidden. Learn from what works.
+
+```{webr}
+#| edit: false
+#| echo: false
+#| autorun: true
+#| define:
+#|   - seed_table_data
+
+set.seed(42)
+n_students <- 8
+compartments <- c("fridge", "warm_bench", "production", "hot")
+statuses <- c("dormant", "dormant", "dormant", "germinated", "failed")
+
+seed_table_data <- data.frame(
+  student = paste0("Botanist_", sprintf("%02d", 1:n_students)),
+  compartment = sample(compartments, n_students, replace = TRUE),
+  days_since_sow = sample(7:90, n_students, replace = TRUE),
+  status = sample(statuses, n_students, replace = TRUE),
+  pct_germination = ifelse(
+    sample(statuses, n_students, replace = TRUE) == "germinated",
+    sample(10:85, n_students, replace = TRUE),
+    0
+  ),
+  stringsAsFactors = FALSE
+)
+
+cat("=== MISSION BOARD ===\n\n")
+for (i in 1:nrow(seed_table_data)) {
+  row <- seed_table_data[i, ]
+  icon <- switch(row$status,
+    germinated = "[*]",
+    failed = "[X]",
+    "[.]"
+  )
+  cat(sprintf("%s %-16s | %-12s | Day %3d | %s",
+    icon, row$student, row$compartment, row$days_since_sow, toupper(row$status)))
+  if (row$pct_germination > 0) {
+    cat(sprintf(" (%d%%)", row$pct_germination))
+  }
+  cat("\n")
+}
+
+cat(paste0("\nTotal pots: ", nrow(seed_table_data)))
+cat(paste0("\nGerminations: ", sum(seed_table_data$status == "germinated")))
+cat(paste0("\nFailures: ", sum(seed_table_data$status == "failed")))
+```
+
+---
+
+::: {.signal-panel}
+::: {.signal-label}
+Mission Protocol
+:::
+You can see what your crewmates are growing and whether it worked, but not how they treated it. Outcomes are shared. Methods are yours to discover.
+:::

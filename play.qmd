@@ -1,0 +1,587 @@
+---
+title: "Propagation Bay"
+format: html
+---
+
+```{=html}
+<style>
+.bay-header {
+  border: 1px solid var(--radicle-green, #33ff33);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+.bay-header::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent, transparent 2px,
+    rgba(51,255,51,0.03) 2px, rgba(51,255,51,0.03) 4px
+  );
+  pointer-events: none;
+}
+.bay-header .signal-label {
+  color: var(--radicle-amber, #ffb000);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.bay-header .signal-value {
+  color: var(--radicle-green, #33ff33);
+  font-size: 1.2rem;
+  font-family: "Courier New", monospace;
+}
+
+.station-nav {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--radicle-green, #33ff33);
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.station-tab {
+  padding: 0.5rem 1rem;
+  font-family: "Courier New", monospace;
+  font-size: 0.8rem;
+  color: var(--radicle-dim, #555);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s;
+}
+.station-tab:hover {
+  color: var(--radicle-green, #33ff33);
+  background: rgba(51,255,51,0.05);
+}
+.station-tab.active {
+  color: var(--radicle-amber, #ffb000);
+  border-color: var(--radicle-green, #33ff33);
+  border-bottom: 2px solid var(--radicle-panel, #111);
+  margin-bottom: -2px;
+  background: var(--radicle-panel, #111);
+}
+.station-tab .tab-badge {
+  display: inline-block;
+  background: var(--radicle-amber, #ffb000);
+  color: #000;
+  font-size: 0.6rem;
+  padding: 1px 5px;
+  border-radius: 8px;
+  margin-left: 4px;
+  font-weight: bold;
+}
+
+.station-panel {
+  display: none;
+  padding: 1rem 0;
+}
+.station-panel.active {
+  display: block;
+}
+
+.packet-card {
+  border: 1px solid var(--radicle-dim, #555);
+  padding: 0.8rem;
+  margin-bottom: 0.6rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: "Courier New", monospace;
+}
+.packet-card:hover {
+  border-color: var(--radicle-green, #33ff33);
+  background: rgba(51,255,51,0.03);
+}
+.packet-card.selected {
+  border-color: var(--radicle-amber, #ffb000);
+  box-shadow: 0 0 10px rgba(255,176,0,0.15);
+}
+.packet-card .pkt-id {
+  color: var(--radicle-amber, #ffb000);
+  font-weight: bold;
+}
+.packet-card .pkt-info {
+  color: var(--radicle-dim, #555);
+  font-size: 0.8rem;
+  margin-top: 0.3rem;
+}
+
+.pot-card {
+  border: 1px solid var(--radicle-dim, #555);
+  padding: 0.6rem;
+  margin-bottom: 0.4rem;
+  font-family: "Courier New", monospace;
+  font-size: 0.85rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pot-card.germinating { border-color: var(--radicle-green, #33ff33); }
+.pot-card.germinated { border-color: var(--radicle-green, #33ff33); box-shadow: 0 0 6px rgba(51,255,51,0.2); }
+.pot-card.failed { border-color: #ff3333; }
+
+.result-box {
+  background: var(--radicle-dark, #0a0a0a);
+  border: 1px solid var(--radicle-dim, #555);
+  padding: 1rem;
+  font-family: "Courier New", monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  color: var(--radicle-green, #33ff33);
+  min-height: 80px;
+  margin-top: 0.5rem;
+}
+
+.ctrl-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 0.5rem;
+}
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ctrl-group label {
+  font-size: 0.7rem;
+  color: var(--radicle-amber, #ffb000);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.ctrl-group select, .ctrl-group input {
+  background: var(--radicle-dark, #0a0a0a);
+  border: 1px solid var(--radicle-dim, #555);
+  color: var(--radicle-green, #33ff33);
+  font-family: "Courier New", monospace;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+}
+.ctrl-group input[type="range"] {
+  width: 120px;
+}
+
+.action-btn {
+  background: var(--radicle-panel, #111);
+  border: 1px solid var(--radicle-green, #33ff33);
+  color: var(--radicle-green, #33ff33);
+  font-family: "Courier New", monospace;
+  padding: 6px 16px;
+  cursor: pointer;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  transition: all 0.2s;
+}
+.action-btn:hover {
+  background: rgba(51,255,51,0.1);
+  box-shadow: 0 0 8px rgba(51,255,51,0.2);
+}
+.action-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.moisture-bar {
+  width: 80px;
+  height: 8px;
+  background: var(--radicle-dark, #0a0a0a);
+  border: 1px solid var(--radicle-dim, #555);
+  display: inline-block;
+  vertical-align: middle;
+}
+.moisture-fill {
+  height: 100%;
+  transition: width 0.3s;
+}
+</style>
+
+<div class="bay-header">
+  <div class="signal-label">RSV Thunderbird // Propagation Bay // Crew Botanica Operations</div>
+  <div class="signal-value">ACTIVE MISSION</div>
+</div>
+
+<div class="station-nav" id="stationNav">
+  <div class="station-tab active" data-station="packets">Packets</div>
+  <div class="station-tab" data-station="examine">Examine</div>
+  <div class="station-tab" data-station="scarify">Scarify</div>
+  <div class="station-tab" data-station="sow">Sow</div>
+  <div class="station-tab" data-station="pots">Active Pots</div>
+  <div class="station-tab" data-station="status">Status</div>
+</div>
+
+<!-- PACKETS STATION -->
+<div class="station-panel active" id="station-packets">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Recovered Biobank Packets</div>
+  <div id="packetList">Loading...</div>
+  <div style="margin-top: 0.8rem;">
+    <button class="action-btn" onclick="requestNewPackets()">Request New Packets (3)</button>
+    <span id="packetNote" style="color: var(--radicle-dim); font-size: 0.8rem; margin-left: 0.5rem;"></span>
+  </div>
+</div>
+
+<!-- EXAMINE STATION -->
+<div class="station-panel" id="station-examine">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Microscope -- Seed Examination</div>
+  <div id="examPacketInfo" style="margin-bottom: 0.5rem; color: var(--radicle-dim); font-size: 0.85rem;">Select a packet from the Packets tab first.</div>
+  <div class="ctrl-row">
+    <div class="ctrl-group">
+      <label>Examination Type</label>
+      <select id="examType">
+        <option value="external">External exam (free)</option>
+        <option value="water_test">Water test (costs 2 seeds)</option>
+        <option value="cross_section">Cross-section (costs 1 seed)</option>
+      </select>
+    </div>
+    <button class="action-btn" onclick="runExam()">Examine</button>
+  </div>
+  <div class="result-box" id="examResult">Select an examination type and click Examine.</div>
+</div>
+
+<!-- SCARIFY STATION -->
+<div class="station-panel" id="station-scarify">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Scarification Station</div>
+  <div id="scarPacketInfo" style="margin-bottom: 0.5rem; color: var(--radicle-dim); font-size: 0.85rem;">Select a packet from the Packets tab first.</div>
+  <div class="ctrl-row">
+    <div class="ctrl-group">
+      <label>Method</label>
+      <select id="scarMethod">
+        <option value="mechanical">Mechanical (sandpaper)</option>
+        <option value="hot_water">Hot water soak</option>
+        <option value="acid">Acid bath</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Intensity (<span id="scarIntVal">5</span>/10)</label>
+      <input type="range" id="scarIntensity" min="1" max="10" value="5" oninput="document.getElementById('scarIntVal').textContent=this.value">
+    </div>
+    <div class="ctrl-group">
+      <label>Seeds (<span id="scarCountVal">5</span>)</label>
+      <input type="range" id="scarCount" min="1" max="20" value="5" oninput="document.getElementById('scarCountVal').textContent=this.value">
+    </div>
+    <button class="action-btn" onclick="runScarify()">Scarify</button>
+  </div>
+  <div class="result-box" id="scarResult">Choose method, intensity, and seed count, then click Scarify.</div>
+</div>
+
+<!-- SOW STATION -->
+<div class="station-panel" id="station-sow">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Sowing Station</div>
+  <div id="sowPacketInfo" style="margin-bottom: 0.5rem; color: var(--radicle-dim); font-size: 0.85rem;">Select a packet from the Packets tab first.</div>
+  <div class="ctrl-row">
+    <div class="ctrl-group">
+      <label>Seeds (<span id="sowCountVal">5</span>)</label>
+      <input type="range" id="sowCount" min="1" max="20" value="5" oninput="document.getElementById('sowCountVal').textContent=this.value">
+    </div>
+    <div class="ctrl-group">
+      <label>Compartment</label>
+      <select id="sowCompartment">
+        <option value="warm_bench">Propagation Lab (~21C, stable)</option>
+        <option value="fridge">Cold Storage (~4C, stable)</option>
+        <option value="biodome">Biodome (seasonal, tempered)</option>
+        <option value="outside">Planet Surface (exposed, frost risk)</option>
+      </select>
+    </div>
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-group">
+      <label>Media</label>
+      <select id="sowMedia">
+        <option value="perlite_peat">Perlite + Peat (standard)</option>
+        <option value="sand_peat">Sand + Peat (drainage)</option>
+        <option value="vermiculite">Vermiculite (moisture retention)</option>
+        <option value="bark_mix">Bark Mix (woody species)</option>
+        <option value="pure_sand">Pure Sand (scarified seed)</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Depth (<span id="sowDepthVal">5</span>mm)</label>
+      <input type="range" id="sowDepth" min="0" max="20" value="5" oninput="document.getElementById('sowDepthVal').textContent=this.value">
+    </div>
+    <div class="ctrl-group" style="flex-direction: row; align-items: center; gap: 6px;">
+      <input type="checkbox" id="sowLight">
+      <label style="margin: 0;">Surface sow (light)</label>
+    </div>
+    <button class="action-btn" onclick="runSow()">Sow Seeds</button>
+  </div>
+  <div class="result-box" id="sowResult">Configure sowing parameters and click Sow Seeds.</div>
+</div>
+
+<!-- ACTIVE POTS STATION -->
+<div class="station-panel" id="station-pots">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Active Pots -- Monitoring</div>
+  <div class="ctrl-row" style="margin-bottom: 0.8rem;">
+    <div class="ctrl-group">
+      <label>Water Amount (<span id="waterAmtVal">10</span>%)</label>
+      <input type="range" id="waterAmount" min="0" max="30" value="10" oninput="document.getElementById('waterAmtVal').textContent=this.value">
+    </div>
+    <button class="action-btn" onclick="waterAllPots()">Water All Pots</button>
+  </div>
+  <div id="potList">No active pots. Sow seeds to begin monitoring.</div>
+</div>
+
+<!-- STATUS STATION -->
+<div class="station-panel" id="station-status">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Mission Status</div>
+  <div class="result-box" id="statusDisplay">Loading...</div>
+</div>
+
+<script>
+(function() {
+  var selectedPacketId = null;
+  var taxaData = null;
+
+  // Fetch taxa data; still initialise game from save if CSV unavailable
+  fetch('data/taxa.csv')
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function(csv) {
+      if (csv && window.RadicleGame) {
+        taxaData = RadicleGame.parseCSV(csv);
+      }
+      initGame();
+    })
+    .catch(function(err) {
+      var el = document.getElementById('packetList');
+      if (el) el.innerHTML = '<div style="color:#ff3333;">WARNING: taxa.csv unavailable (' + err.message + '). Existing save loaded; new packets cannot be assigned.</div>';
+      if (window.RadicleGame) initGame();
+    });
+
+  function initGame() {
+    var state = RadicleGame.load();
+    // Auto-assign first 3 packets if none exist
+    if (Object.keys(state.packets).length === 0 && taxaData) {
+      RadicleGame.assignPackets(state, taxaData, 3);
+      RadicleGame.save(state);
+    }
+    renderPackets();
+    renderPots();
+    renderStatus();
+  }
+
+  // --- Tab navigation ---
+  document.querySelectorAll('.station-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.station-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.station-panel').forEach(function(p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      var panel = document.getElementById('station-' + tab.dataset.station);
+      if (panel) panel.classList.add('active');
+      if (tab.dataset.station === 'pots') renderPots();
+      if (tab.dataset.station === 'status') renderStatus();
+    });
+  });
+
+  // --- Packet rendering ---
+  function renderPackets() {
+    var state = RadicleGame.load();
+    var container = document.getElementById('packetList');
+    var pktIds = Object.keys(state.packets);
+    if (pktIds.length === 0) {
+      container.innerHTML = '<div style="color: var(--radicle-dim);">No packets recovered yet. Click below to request from the biobank.</div>';
+      return;
+    }
+    var html = '';
+    pktIds.forEach(function(id) {
+      var pkt = state.packets[id];
+      var sel = id === selectedPacketId;
+      html += '<div class="packet-card' + (sel ? ' selected' : '') + '" onclick="selectPacket(\'' + id + '\')">';
+      html += '<span class="pkt-id">' + pkt.id + '</span>';
+      html += ' | Seeds: ' + pkt.seed_remaining + '/' + pkt.total_seed;
+      html += ' | Sorted: ' + (pkt.sorted ? 'YES' : 'NO');
+      if (pkt.scarified_count > 0) html += ' | Scarified: ' + pkt.scarified_count;
+      html += '<div class="pkt-info">';
+      if (pkt.identified) {
+        html += 'IDENTIFIED: ' + pkt.taxon + ' (' + pkt.family + ') -- ' + (RadicleGame.DORMANCY[pkt.dormancy_class] || {}).label;
+      } else {
+        html += 'Specimen: UNKNOWN | Label: DEGRADED | Manifest: CORRUPTED';
+      }
+      html += '</div></div>';
+    });
+    container.innerHTML = html;
+
+    // Update info on other stations
+    updateStationHeaders();
+    updateTabBadges(state);
+  }
+
+  function updateStationHeaders() {
+    var state = RadicleGame.load();
+    var pkt = selectedPacketId ? state.packets[selectedPacketId] : null;
+    var info = pkt ? pkt.id + ' | Seeds remaining: ' + pkt.seed_remaining : 'Select a packet from the Packets tab first.';
+    ['examPacketInfo', 'scarPacketInfo', 'sowPacketInfo'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = info;
+    });
+  }
+
+  function updateTabBadges(state) {
+    var potCount = Object.keys(state.pots).length;
+    var pktCount = Object.keys(state.packets).length;
+    document.querySelectorAll('.station-tab').forEach(function(tab) {
+      var oldBadge = tab.querySelector('.tab-badge');
+      if (oldBadge) oldBadge.remove();
+      if (tab.dataset.station === 'packets' && pktCount > 0) {
+        tab.insertAdjacentHTML('beforeend', '<span class="tab-badge">' + pktCount + '</span>');
+      }
+      if (tab.dataset.station === 'pots' && potCount > 0) {
+        tab.insertAdjacentHTML('beforeend', '<span class="tab-badge">' + potCount + '</span>');
+      }
+    });
+  }
+
+  // --- Pot rendering ---
+  function renderPots() {
+    var state = RadicleGame.load();
+    var container = document.getElementById('potList');
+    var potIds = Object.keys(state.pots);
+    if (potIds.length === 0) {
+      container.innerHTML = '<div style="color: var(--radicle-dim);">No active pots. Sow seeds to begin monitoring.</div>';
+      return;
+    }
+    var html = '';
+    potIds.forEach(function(id) {
+      var pot = state.pots[id];
+      var signal = RadicleGame.getSignal(pot);
+      var moistureColor = pot.moisture > 85 ? '#ff6666' : pot.moisture < 20 ? '#ff3333' : pot.moisture >= 40 ? '#33ff33' : '#ffb000';
+      var statusClass = pot.status === 'failed' ? ' failed' : pot.status === 'germinated' ? ' germinated' : pot.status === 'germinating' ? ' germinating' : '';
+
+      html += '<div class="pot-card' + statusClass + '">';
+      html += '<div>';
+      html += '<span style="color: var(--radicle-amber);">' + pot.id + '</span>';
+      html += ' | ' + RadicleGame.getCompartmentLabel(pot.compartment);
+      html += ' | Day ' + pot.day_sown;
+      html += '<br><span style="font-size: 0.75rem; color: var(--radicle-dim);">';
+      html += (pot.scarified ? 'Scarified' : 'Unscarified');
+      html += ' | Chill: ' + (pot.chill_days || 0) + 'd | Warm: ' + (pot.warm_days || 0) + 'd';
+      html += ' | Germ: ' + pot.germinated_count + '/' + pot.seed_count;
+      if (pot.dead_count > 0) html += ' | Dead: ' + pot.dead_count;
+      html += '</span>';
+      html += '</div>';
+      html += '<div style="text-align: right;">';
+      html += '<div style="font-size: 0.75rem; color: ' + (signal.indexOf('SIGNAL') >= 0 ? 'var(--radicle-green)' : 'var(--radicle-dim)') + ';">' + signal + '</div>';
+      html += '<div class="moisture-bar"><div class="moisture-fill" style="width: ' + Math.round(pot.moisture) + '%; background: ' + moistureColor + ';"></div></div>';
+      html += '<span style="font-size: 0.7rem; color: var(--radicle-dim);">' + Math.round(pot.moisture) + '%</span>';
+      html += '</div>';
+      html += '</div>';
+    });
+    container.innerHTML = html;
+  }
+
+  // --- Status rendering ---
+  function renderStatus() {
+    var state = RadicleGame.load();
+    var s = state.score;
+    var potIds = Object.keys(state.pots);
+    var totalGerm = 0, totalSown = 0;
+    potIds.forEach(function(id) {
+      totalGerm += state.pots[id].germinated_count;
+      totalSown += state.pots[id].seed_count;
+    });
+    var germRate = totalSown > 0 ? Math.round(totalGerm / totalSown * 100) : 0;
+    var efficiency = s.seed_used > 0 ? Math.round(s.germinations / s.seed_used * 100) : 0;
+
+    var txt = '=== RSV THUNDERBIRD -- MISSION STATUS ===\n\n';
+    txt += 'Game Day:            ' + state.day + ' / 365\n';
+    txt += 'Packets recovered:   ' + Object.keys(state.packets).length + ' / 40\n';
+    txt += 'Active pots:         ' + potIds.length + '\n';
+    txt += 'Seeds used:          ' + s.seed_used + '\n';
+    txt += 'Seeds wasted:        ' + s.seed_wasted + '\n';
+    txt += 'Germinations:        ' + s.germinations + '\n';
+    txt += 'Specimens identified: ' + s.genus_correct + '\n';
+    txt += '\nGermination rate:    ' + germRate + '%\n';
+    txt += 'Seed efficiency:     ' + efficiency + '%\n';
+    txt += '\nTaxa pool remaining: ' + (40 - state.assigned_taxa.length) + '\n';
+
+    document.getElementById('statusDisplay').textContent = txt;
+  }
+
+  // --- Actions (exposed globally) ---
+  window.selectPacket = function(id) {
+    selectedPacketId = id;
+    renderPackets();
+  };
+
+  window.requestNewPackets = function() {
+    if (!taxaData) return;
+    var state = RadicleGame.load();
+    var remaining = 40 - state.assigned_taxa.length;
+    var note = document.getElementById('packetNote');
+    if (remaining <= 0) {
+      if (note) note.textContent = 'All 40 taxa assigned. No more packets available.';
+      return;
+    }
+    var count = Math.min(3, remaining);
+    var newIds = RadicleGame.assignPackets(state, taxaData, count);
+    RadicleGame.save(state);
+    selectedPacketId = newIds[0] || selectedPacketId;
+    renderPackets();
+    if (note) note.textContent = count + ' new packet' + (count > 1 ? 's' : '') + ' recovered from biobank.';
+  };
+
+  window.runExam = function() {
+    if (!selectedPacketId) { setResult('examResult', 'No packet selected.'); return; }
+    var state = RadicleGame.load();
+    var examType = document.getElementById('examType').value;
+    var result = RadicleGame.examineSeeds(state, selectedPacketId, examType);
+    RadicleGame.save(state);
+    setResult('examResult', result.msg);
+    renderPackets();
+  };
+
+  window.runScarify = function() {
+    if (!selectedPacketId) { setResult('scarResult', 'No packet selected.'); return; }
+    var state = RadicleGame.load();
+    var method = document.getElementById('scarMethod').value;
+    var intensity = parseInt(document.getElementById('scarIntensity').value);
+    var count = parseInt(document.getElementById('scarCount').value);
+    var result = RadicleGame.scarifySeeds(state, selectedPacketId, method, intensity, count);
+    RadicleGame.save(state);
+    setResult('scarResult', result.msg);
+    renderPackets();
+  };
+
+  window.runSow = function() {
+    if (!selectedPacketId) { setResult('sowResult', 'No packet selected.'); return; }
+    var state = RadicleGame.load();
+    var count = parseInt(document.getElementById('sowCount').value);
+    var compartment = document.getElementById('sowCompartment').value;
+    var media = document.getElementById('sowMedia').value;
+    var depth = parseInt(document.getElementById('sowDepth').value);
+    var light = document.getElementById('sowLight').checked;
+    var result = RadicleGame.sowSeeds(state, selectedPacketId, count, compartment, media, depth, light);
+    RadicleGame.save(state);
+    setResult('sowResult', result.msg);
+    renderPackets();
+    renderPots();
+  };
+
+  window.waterAllPots = function() {
+    var state = RadicleGame.load();
+    var amount = parseInt(document.getElementById('waterAmount').value);
+    var potIds = Object.keys(state.pots);
+    if (potIds.length === 0) return;
+    var msgs = [];
+    potIds.forEach(function(id) {
+      var r = RadicleGame.waterPot(state, id, amount);
+      msgs.push(r.msg);
+    });
+    RadicleGame.save(state);
+    renderPots();
+  };
+
+  function setResult(id, msg) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = msg;
+  }
+})();
+</script>
+```
