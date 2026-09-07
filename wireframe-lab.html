@@ -1,0 +1,238 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Radicle — Germination Bay Wireframe</title>
+<style>
+  body {
+    margin: 0;
+    background: #0a0a0a;
+    color: #33ff33;
+    font: 14px/1.4 "Courier New", "Lucida Console", monospace;
+  }
+  main {
+    max-width: 960px;
+    margin: 32px auto;
+    padding: 0 20px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+</style>
+<main>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+
+    <!-- Room shell — perspective trapezoid for depth -->
+    <rect x="0" y="0" width="900" height="600" fill="#0a0a0a"/>
+
+    <!-- Back wall -->
+    <polygon points="140,60 760,60 760,320 140,320" fill="none" stroke="#33ff33" stroke-width="1.5"/>
+    <!-- Floor -->
+    <polygon points="140,320 760,320 900,580 0,580" fill="none" stroke="#33ff33" stroke-width="1"/>
+    <!-- Left wall -->
+    <polygon points="0,0 140,60 140,320 0,580" fill="none" stroke="#33ff33" stroke-width="1"/>
+    <!-- Right wall -->
+    <polygon points="900,0 760,60 760,320 900,580" fill="none" stroke="#33ff33" stroke-width="1"/>
+
+    <!-- Ceiling line -->
+    <line x1="0" y1="0" x2="900" y2="0" stroke="#33ff33" stroke-width="1"/>
+    <line x1="0" y1="0" x2="140" y2="60" stroke="#33ff33" stroke-width="1"/>
+    <line x1="900" y1="0" x2="760" y2="60" stroke="#33ff33" stroke-width="1"/>
+
+    <!-- Title -->
+    <text x="450" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffb000"
+          font-family="'Courier New', monospace" letter-spacing="3">
+      RSV THUNDERBIRD // GERMINATION BAY
+    </text>
+
+    <!-- ====== BACK WALL HOTSPOTS ====== -->
+
+    <!-- 4. LIBRARY SHELF (back wall center) -->
+    <rect x="250" y="80" width="200" height="100" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Shelf lines -->
+    <line x1="260" y1="110" x2="440" y2="110" stroke="#33ff33" stroke-width="0.7" opacity="0.5"/>
+    <line x1="260" y1="135" x2="440" y2="135" stroke="#33ff33" stroke-width="0.7" opacity="0.5"/>
+    <line x1="260" y1="160" x2="440" y2="160" stroke="#33ff33" stroke-width="0.7" opacity="0.5"/>
+    <!-- Book spines -->
+    <rect x="265" y="113" width="8" height="20" fill="#33ff33" opacity="0.3"/>
+    <rect x="276" y="113" width="10" height="20" fill="#ffb000" opacity="0.3"/>
+    <rect x="290" y="113" width="7" height="20" fill="#33ff33" opacity="0.3"/>
+    <rect x="301" y="113" width="12" height="20" fill="#33ff33" opacity="0.2"/>
+    <rect x="318" y="113" width="9" height="20" fill="#ffb000" opacity="0.2"/>
+    <rect x="265" y="138" width="11" height="20" fill="#33ff33" opacity="0.2"/>
+    <rect x="280" y="138" width="8" height="20" fill="#ffb000" opacity="0.3"/>
+    <rect x="292" y="138" width="14" height="20" fill="#33ff33" opacity="0.25"/>
+    <text x="350" y="75" text-anchor="middle" font-size="11" fill="#ffb000"
+          font-family="'Courier New', monospace">SHIP'S LIBRARY</text>
+    <text x="350" y="195" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Dormancy Reference ]</text>
+
+    <!-- 7. SEED LOCKER (back wall right corner) -->
+    <rect x="530" y="100" width="120" height="120" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Locker door lines -->
+    <line x1="590" y1="105" x2="590" y2="215" stroke="#33ff33" stroke-width="0.5" opacity="0.4"/>
+    <rect x="582" y="155" width="6" height="12" rx="1" fill="#ffb000" opacity="0.5"/>
+    <text x="590" y="93" text-anchor="middle" font-size="11" fill="#ffb000"
+          font-family="'Courier New', monospace">BIOBANK</text>
+    <text x="590" y="235" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ 40 Packets ]</text>
+
+    <!-- ====== LEFT WALL HOTSPOTS ====== -->
+
+    <!-- 1. COMPUTER TERMINAL (left wall upper) -->
+    <rect x="20" y="80" width="110" height="90" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Screen -->
+    <rect x="30" y="90" width="70" height="50" rx="2" fill="#0a0a0a" stroke="#33ff33" stroke-width="1"/>
+    <!-- Screen glow -->
+    <line x1="35" y1="100" x2="90" y2="100" stroke="#33ff33" stroke-width="0.7" opacity="0.4"/>
+    <line x1="35" y1="108" x2="80" y2="108" stroke="#33ff33" stroke-width="0.7" opacity="0.3"/>
+    <line x1="35" y1="116" x2="85" y2="116" stroke="#33ff33" stroke-width="0.7" opacity="0.4"/>
+    <line x1="35" y1="124" x2="70" y2="124" stroke="#33ff33" stroke-width="0.7" opacity="0.3"/>
+    <!-- Keyboard -->
+    <rect x="30" y="145" width="60" height="12" rx="1" fill="none" stroke="#33ff33" stroke-width="0.5" opacity="0.5"/>
+    <text x="75" y="72" text-anchor="middle" font-size="10" fill="#ffb000"
+          font-family="'Courier New', monospace">COMPUTER</text>
+    <text x="75" y="185" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Probe Telemetry ]</text>
+
+    <!-- 2. WALL CALENDAR (left wall lower) -->
+    <rect x="30" y="220" width="80" height="70" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Calendar page -->
+    <rect x="38" y="228" width="64" height="54" rx="1" fill="#0a0a0a" stroke="#ffb000" stroke-width="0.7"/>
+    <!-- Month header -->
+    <rect x="38" y="228" width="64" height="12" fill="#ffb000" opacity="0.2"/>
+    <text x="70" y="238" text-anchor="middle" font-size="7" fill="#ffb000"
+          font-family="'Courier New', monospace">JAN</text>
+    <!-- Date grid dots -->
+    <text x="70" y="260" text-anchor="middle" font-size="18" font-weight="bold" fill="#33ff33"
+          font-family="'Courier New', monospace">01</text>
+    <text x="70" y="210" text-anchor="middle" font-size="10" fill="#ffb000"
+          font-family="'Courier New', monospace">CALENDAR</text>
+    <text x="70" y="305" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Day 1/365 ]</text>
+
+    <!-- ====== CENTER WORKBENCH ====== -->
+
+    <!-- Workbench surface -->
+    <polygon points="200,340 700,340 780,480 120,480" fill="none" stroke="#33ff33" stroke-width="1.5"/>
+    <text x="450" y="335" text-anchor="middle" font-size="10" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.5">WORKBENCH</text>
+
+    <!-- 3. MICROSCOPE (center of bench) -->
+    <rect x="320" y="355" width="120" height="90" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Microscope body -->
+    <rect x="365" y="370" width="30" height="55" rx="2" fill="none" stroke="#33ff33" stroke-width="1"/>
+    <!-- Eyepiece -->
+    <line x1="380" y1="370" x2="380" y2="360" stroke="#33ff33" stroke-width="2"/>
+    <circle cx="380" cy="358" r="5" fill="none" stroke="#33ff33" stroke-width="1"/>
+    <!-- Stage -->
+    <rect x="358" y="415" width="44" height="6" rx="1" fill="none" stroke="#33ff33" stroke-width="0.7"/>
+    <text x="380" y="350" text-anchor="middle" font-size="11" fill="#ffb000"
+          font-family="'Courier New', monospace">MICROSCOPE</text>
+    <text x="380" y="458" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Examine Seeds ]</text>
+
+    <!-- 6. NOTEBOOK (left side of bench) -->
+    <rect x="155" y="370" width="110" height="80" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Notebook shape -->
+    <rect x="170" y="382" width="70" height="50" rx="1" fill="#0a0a0a" stroke="#ffb000" stroke-width="0.7"/>
+    <!-- Spine -->
+    <line x1="170" y1="382" x2="170" y2="432" stroke="#ffb000" stroke-width="2"/>
+    <!-- Lines on page -->
+    <line x1="178" y1="393" x2="230" y2="393" stroke="#33ff33" stroke-width="0.5" opacity="0.3"/>
+    <line x1="178" y1="400" x2="225" y2="400" stroke="#33ff33" stroke-width="0.5" opacity="0.3"/>
+    <line x1="178" y1="407" x2="232" y2="407" stroke="#33ff33" stroke-width="0.5" opacity="0.3"/>
+    <line x1="178" y1="414" x2="220" y2="414" stroke="#33ff33" stroke-width="0.5" opacity="0.3"/>
+    <text x="210" y="365" text-anchor="middle" font-size="10" fill="#ffb000"
+          font-family="'Courier New', monospace">LAB NOTEBOOK</text>
+    <text x="210" y="462" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Game Log + Notes ]</text>
+
+    <!-- ====== RIGHT SIDE ====== -->
+
+    <!-- 5. PROPAGATION BENCH (right wall, large) -->
+    <rect x="680" y="100" width="180" height="350" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="770" y="93" text-anchor="middle" font-size="11" fill="#ffb000"
+          font-family="'Courier New', monospace">ACTIVE POTS</text>
+    <!-- Bench shelves -->
+    <line x1="695" y1="160" x2="845" y2="160" stroke="#33ff33" stroke-width="0.7" opacity="0.4"/>
+    <line x1="695" y1="230" x2="845" y2="230" stroke="#33ff33" stroke-width="0.7" opacity="0.4"/>
+    <line x1="695" y1="300" x2="845" y2="300" stroke="#33ff33" stroke-width="0.7" opacity="0.4"/>
+    <line x1="695" y1="370" x2="845" y2="370" stroke="#33ff33" stroke-width="0.7" opacity="0.4"/>
+    <!-- Compartment labels -->
+    <text x="770" y="125" font-size="8" text-anchor="middle" fill="#3399ff"
+          font-family="'Courier New', monospace">FRIDGE (3-5C)</text>
+    <!-- Pot dots row 1 - fridge -->
+    <circle cx="720" cy="140" r="5" fill="#666666" stroke="#33ff33" stroke-width="0.5"/>
+    <circle cx="740" cy="140" r="5" fill="#666666" stroke="#33ff33" stroke-width="0.5"/>
+    <circle cx="760" cy="140" r="5" fill="#33ff33" stroke="#33ff33" stroke-width="0.5"/>
+    <circle cx="780" cy="140" r="5" fill="#666666" stroke="#33ff33" stroke-width="0.5"/>
+
+    <text x="770" y="190" font-size="8" text-anchor="middle" fill="#ff6666"
+          font-family="'Courier New', monospace">PROP LAB (21C)</text>
+    <!-- Pot dots row 2 - lab -->
+    <circle cx="720" cy="210" r="5" fill="#33ff33" stroke="#33ff33" stroke-width="0.5"/>
+    <circle cx="740" cy="210" r="5" fill="#33ff33" stroke="#33ff33" stroke-width="0.5"/>
+    <circle cx="760" cy="210" r="5" fill="#ff3333" stroke="#33ff33" stroke-width="0.5"/>
+
+    <text x="770" y="260" font-size="8" text-anchor="middle" fill="#ffb000"
+          font-family="'Courier New', monospace">BIODOME (SEASONAL)</text>
+    <!-- Pot dots row 3 - biodome -->
+    <circle cx="720" cy="280" r="5" fill="#666666" stroke="#33ff33" stroke-width="0.5"/>
+    <circle cx="740" cy="280" r="5" fill="#33ff33" stroke="#33ff33" stroke-width="0.5"/>
+
+    <text x="770" y="330" font-size="8" text-anchor="middle" fill="#cc6633"
+          font-family="'Courier New', monospace">OUTSIDE (EXPOSED)</text>
+    <!-- Pot dots row 4 - outside -->
+    <circle cx="720" cy="350" r="5" fill="#666666" stroke="#33ff33" stroke-width="0.5"/>
+
+    <!-- Pot status legend -->
+    <circle cx="705" cy="410" r="4" fill="#33ff33"/>
+    <text x="715" y="413" font-size="7" fill="#33ff33" font-family="'Courier New', monospace">Signal</text>
+    <circle cx="755" cy="410" r="4" fill="#666666"/>
+    <text x="765" y="413" font-size="7" fill="#33ff33" font-family="'Courier New', monospace">Dormant</text>
+    <circle cx="810" cy="410" r="4" fill="#ff3333"/>
+    <text x="820" y="413" font-size="7" fill="#33ff33" font-family="'Courier New', monospace">Lost</text>
+
+    <text x="770" y="445" text-anchor="middle" font-size="9" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Click pot for details ]</text>
+
+    <!-- ====== AVATAR (near door, bottom left) ====== -->
+
+    <!-- 8. PAPER DOLL -->
+    <rect x="30" y="430" width="80" height="120" rx="3"
+          fill="none" stroke="#33ff33" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <!-- Stick figure avatar -->
+    <circle cx="70" cy="465" r="12" fill="none" stroke="#ffb000" stroke-width="1.5"/>
+    <!-- Body -->
+    <line x1="70" y1="477" x2="70" y2="515" stroke="#ffb000" stroke-width="1.5"/>
+    <!-- Arms -->
+    <line x1="70" y1="490" x2="50" y2="505" stroke="#ffb000" stroke-width="1.5"/>
+    <line x1="70" y1="490" x2="90" y2="505" stroke="#ffb000" stroke-width="1.5"/>
+    <!-- Legs -->
+    <line x1="70" y1="515" x2="55" y2="540" stroke="#ffb000" stroke-width="1.5"/>
+    <line x1="70" y1="515" x2="85" y2="540" stroke="#ffb000" stroke-width="1.5"/>
+    <!-- Hat (swag item) -->
+    <line x1="55" y1="454" x2="85" y2="454" stroke="#ffb000" stroke-width="1.5"/>
+    <text x="70" y="425" text-anchor="middle" font-size="9" fill="#ffb000"
+          font-family="'Courier New', monospace">PROPAGATOR</text>
+    <text x="70" y="560" text-anchor="middle" font-size="8" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.7">[ Avatar + Swag ]</text>
+
+    <!-- ====== FOOTER ====== -->
+    <line x1="50" y1="580" x2="850" y2="580" stroke="#33ff33" stroke-width="0.5" opacity="0.3"/>
+    <text x="450" y="596" text-anchor="middle" font-size="10" fill="#33ff33"
+          font-family="'Courier New', monospace" opacity="0.5">
+      WIREFRAME — INTERACTIVE LAB SPACE — CLICK HOTSPOTS TO NAVIGATE
+    </text>
+
+  </svg>
+</main>
