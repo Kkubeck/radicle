@@ -326,6 +326,37 @@ format: html
       </div>
     </div>
   </div>
+  <details style="margin-top: 1rem;">
+    <summary style="cursor: pointer; color: var(--radicle-dim); font-size: 0.85rem; user-select: none;">Fast Forward (Testing)</summary>
+    <div style="margin-top: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end;">
+      <div>
+        <div class="signal-label">Days</div>
+        <input id="ff-days" type="number" min="1" max="365" value="7"
+               style="width: 5rem; background: var(--radicle-dark); color: var(--radicle-green); border: 1px solid var(--radicle-dim); padding: 0.3rem 0.5rem; font-family: inherit; font-size: 0.9rem;">
+      </div>
+      <div>
+        <div class="signal-label">Watering</div>
+        <select id="ff-interval"
+                style="background: var(--radicle-dark); color: var(--radicle-green); border: 1px solid var(--radicle-dim); padding: 0.3rem 0.5rem; font-family: inherit; font-size: 0.9rem;">
+          <option value="0">No watering</option>
+          <option value="1">Every day</option>
+          <option value="2">Every 2 days</option>
+          <option value="3" selected>Every 3 days</option>
+          <option value="7">Every 7 days</option>
+        </select>
+      </div>
+      <div>
+        <div class="signal-label">Amount (<span id="ff-amount-label">25</span>)</div>
+        <input id="ff-amount" type="range" min="10" max="50" value="25"
+               oninput="document.getElementById('ff-amount-label').textContent=this.value"
+               style="width: 8rem; accent-color: var(--radicle-green);">
+      </div>
+      <div>
+        <button class="advance-btn" onclick="fastForward()">Fast Forward &gt;&gt;</button>
+      </div>
+    </div>
+    <div id="ff-result" style="margin-top: 0.6rem; font-size: 0.85rem; color: var(--radicle-amber); min-height: 1.2em;"></div>
+  </details>
 </div>
 
 <!-- Notebook Panel -->
@@ -600,6 +631,68 @@ format: html
       updateNotebook();
     }
   };
+
+  window.fastForward = function() {
+    var days = parseInt(document.getElementById('ff-days').value, 10) || 7;
+    var interval = parseInt(document.getElementById('ff-interval').value, 10);
+    var amount = parseInt(document.getElementById('ff-amount').value, 10) || 25;
+    days = Math.max(1, Math.min(365, days));
+
+    var waterCount = 0;
+    var germCount = 0;
+    var deathCount = 0;
+
+    if (window.RadicleGame) {
+      var state = RadicleGame.load();
+      for (var d = 1; d <= days; d++) {
+        // Water all active pots on schedule (interval 0 = no watering)
+        if (interval > 0 && d % interval === 0) {
+          var potIds = Object.keys(state.pots || {});
+          for (var pi = 0; pi < potIds.length; pi++) {
+            var pot = state.pots[potIds[pi]];
+            if (pot && pot.status !== 'failed' && pot.status !== 'complete') {
+              RadicleGame.waterPot(state, potIds[pi], amount);
+            }
+          }
+          waterCount++;
+        }
+        var before = countByStatus(state, 'germinated');
+        var beforeFailed = countByStatus(state, 'failed');
+        RadicleGame.advanceDay(state, 1);
+        germCount += countByStatus(state, 'germinated') - before;
+        deathCount += countByStatus(state, 'failed') - beforeFailed;
+      }
+      RadicleGame.save(state);
+      updateCalendar();
+      updateNotebook();
+      updateBiobank();
+      updateBench();
+    } else {
+      var s = getState();
+      s.day = Math.min(365, (s.day || 0) + days);
+      s.log = s.log || [];
+      s.log.push({ day: s.day, text: 'Fast-forwarded ' + days + ' days.' });
+      saveState(s);
+      updateCalendar();
+      updateNotebook();
+    }
+
+    var msg = 'Advanced ' + days + ' day' + (days !== 1 ? 's' : '') + '.';
+    if (interval > 0) msg += ' Watered ' + waterCount + ' time' + (waterCount !== 1 ? 's' : '') + '.';
+    if (germCount > 0) msg += ' Germinations: ' + germCount + '.';
+    if (deathCount > 0) msg += ' Deaths: ' + deathCount + '.';
+    var resultEl = document.getElementById('ff-result');
+    if (resultEl) resultEl.textContent = msg;
+  };
+
+  function countByStatus(state, status) {
+    var count = 0;
+    var ids = Object.keys(state.pots || {});
+    for (var i = 0; i < ids.length; i++) {
+      if (state.pots[ids[i]].status === status) count++;
+    }
+    return count;
+  }
 
   // Init on load
   updateCalendar();
