@@ -43,6 +43,23 @@ title: "Radicle — Simulation Lab"
 .dc-PY    { background: #3d2200; color: #e09040; }
 .dc-PY-PD { background: #3d1a1a; color: #e06060; }
 
+/* Mode tabs */
+.mode-tabs { display: flex; margin-bottom: 1.2rem; max-width: 720px; }
+.mode-tab { background: #1a1a1a; border: 1px solid #333; color: #888; padding: 0.5rem 1.4rem; cursor: pointer; font-size: 0.95rem; transition: all 0.15s; }
+.mode-tab:first-child { border-radius: 4px 0 0 4px; }
+.mode-tab:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.mode-tab.active { background: #0d2b1a; border-color: #1a6b35; color: #5bd48a; }
+.constrained-panel { display: none; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid #282828; }
+select.preset-select { background: #1a1a1a; border: 1px solid #444; color: #ccc; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.88rem; }
+.res-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.res-card { background: #0d1a10; border: 1px solid #1a3d22; border-radius: 5px; padding: 0.5rem 0.9rem; min-width: 90px; }
+.res-label { color: #666; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.res-val { color: #5bd48a; font-size: 1.2rem; font-weight: bold; }
+.res-sub { color: #888; font-size: 0.72rem; }
+.class-ok { color: #5bd48a; }
+.class-fail { color: #e06060; }
+.skipped-row td { color: #444; font-style: italic; }
+
 /* Decision tree */
 .tree-container { max-width: 900px; }
 .tree-node { margin: 0.2rem 0; }
@@ -59,6 +76,13 @@ title: "Radicle — Simulation Lab"
 <div class="sim-intro">
 <p>Monte Carlo engine: samples thousands of strategies per taxon (scarification method/intensity, compartment sequence, sow timing, watering schedule) and scores them by days to 50% germination. Uses the same ARGUS temperature profiles, Utah chill model, and dormancy break conditions as the game engine. Results feed a CART decision tree that maps dormancy class and requirements to nursery-ready protocols.</p>
 </div>
+
+```{=html}
+<div class="mode-tabs">
+  <button class="mode-tab active" id="tab-omni" onclick="setMode('omni')">Omniscient</button>
+  <button class="mode-tab" id="tab-constrained" onclick="setMode('constrained')">Constrained</button>
+</div>
+```
 
 ```{=html}
 <div class="sim-controls">
@@ -82,6 +106,44 @@ title: "Radicle — Simulation Lab"
       <label><input type="checkbox" class="dc-filter" value="PY_PD" checked> PY+PD</label>
     </div>
   </div>
+  <div id="constrained-panel" class="constrained-panel">
+    <div class="control-row">
+      <label>Scenario:</label>
+      <select class="preset-select" id="preset-select" onchange="loadPreset()">
+        <option value="intro">Intro Lab (3 packets, 90 d, 6 bench)</option>
+        <option value="advanced">Advanced Course (10 packets, 180 d, 10 bench)</option>
+        <option value="manager">Nursery Manager (40 taxa, 365 d, 30 bench)</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div class="control-row">
+      <label>Exam depth: <strong id="exam-val">2</strong>
+        <span style="color:#555;font-size:0.78rem">&nbsp;(0=blind, 1=coat only, 2=+embryo, 3=+water test)</span>
+      </label>
+      <input type="range" id="exam-depth" min="0" max="3" value="2"
+             oninput="document.getElementById('exam-val').textContent=this.value">
+    </div>
+    <div class="control-row">
+      <label>Bench limit: <strong id="bench-val">10</strong> taxa</label>
+      <input type="range" id="bench-limit" min="1" max="40" value="10"
+             oninput="document.getElementById('bench-val').textContent=this.value">
+    </div>
+    <div class="control-row">
+      <label>Seed budget: <strong id="seed-val">200</strong> total</label>
+      <input type="range" id="seed-budget" min="50" max="1000" step="50" value="200"
+             oninput="document.getElementById('seed-val').textContent=this.value">
+    </div>
+    <div class="control-row">
+      <label>Labor / day: <strong id="labor-val">8</strong> pts</label>
+      <input type="range" id="labor-per-day" min="1" max="20" value="8"
+             oninput="document.getElementById('labor-val').textContent=this.value">
+    </div>
+    <div class="control-row">
+      <label>Time limit: <strong id="time-val">180</strong> days</label>
+      <input type="range" id="time-limit" min="30" max="365" step="5" value="180"
+             oninput="document.getElementById('time-val').textContent=this.value">
+    </div>
+  </div>
   <button id="run-btn" onclick="runSimulation()">Run Simulation</button>
 </div>
 ```
@@ -102,6 +164,20 @@ title: "Radicle — Simulation Lab"
   <h2>Decision Tree</h2>
   <p style="color:#666;font-size:0.85rem;">CART tree fitted to simulation results. Each leaf = nursery protocol for that group of taxa.</p>
   <div id="tree-viz"></div>
+</div>
+
+<div id="sim-progress-c" style="display:none">
+  <div class="progress-label">Simulating <span id="prog-done-c">0</span> / <span id="prog-total-c">10</span> taxa (constrained)...</div>
+  <div class="progress-bar-wrap"><div id="progress-bar-c" class="progress-bar" style="width:0%"></div></div>
+</div>
+
+<div id="sim-results-c" style="display:none">
+  <h2>Resource Summary</h2>
+  <div class="res-row" id="res-summary-c"></div>
+
+  <h2>Results by Taxon (Constrained)</h2>
+  <p style="color:#666;font-size:0.85rem;">Taxa beyond bench limit are skipped. Correct % = classification accuracy across reps.</p>
+  <div id="results-table-c-wrap"></div>
 </div>
 
 <!-- Worker source: type=text/plain prevents browser execution -->
@@ -476,8 +552,186 @@ function buildTree(data, feats, numFeats, depth) {
   };
 }
 
+// --- CONSTRAINED SIMULATION ---
+
+var EXAM_COST = [0, 0, 1, 3]; // seeds consumed per exam depth
+var EXAM_ACC  = [0.20, 0.55, 0.85, 0.92];
+var DC_ALL = ['PD','MD','MPD','PY','PY_PD'];
+
+function inferDormancy(trueDC, examDepth) {
+  if (Math.random() < EXAM_ACC[examDepth]) return trueDC;
+  var hardCoat = (trueDC==='PY'||trueDC==='PY_PD');
+  if (examDepth===1) {
+    // coat hardness: confuse hard/soft coat groups
+    return hardCoat ? DC_ALL[Math.floor(Math.random()*3)] : (Math.random()<0.5?'PY':'PY_PD');
+  }
+  // deeper exams: plausible neighbour
+  var idx = DC_ALL.indexOf(trueDC);
+  return DC_ALL[Math.max(0,Math.min(4, idx+(Math.random()<0.5?1:-1)))];
+}
+
+function naiveStrategy(inferredDC, warmReq, laborPerDay) {
+  var s = {};
+  s.water_freq = laborPerDay<2?7:laborPerDay<5?3:2;
+  s.water_amount = 25;
+  s.sow_day = 30 + Math.floor(Math.random()*60);
+  if (inferredDC==='PD') {
+    s.compartment='fridge'; s.cold_compartment='fridge';
+    s.post_chill_compartment='warm_bench'; s.scarify=false;
+  } else if (inferredDC==='MD') {
+    s.compartment='warm_bench'; s.cold_compartment='warm_bench';
+    s.post_chill_compartment='warm_bench'; s.scarify=false;
+    s.sow_day = 1+Math.floor(Math.random()*100);
+  } else if (inferredDC==='MPD') {
+    s.compartment = warmReq>0?'warm_bench':'fridge';
+    s.cold_compartment='fridge'; s.post_chill_compartment='warm_bench'; s.scarify=false;
+  } else if (inferredDC==='PY') {
+    s.compartment='warm_bench'; s.cold_compartment='warm_bench';
+    s.post_chill_compartment='warm_bench';
+    s.scarify=true; s.scarify_method='mechanical'; s.scarify_intensity=5;
+    s.sow_day = 1+Math.floor(Math.random()*90);
+  } else { // PY_PD
+    s.compartment='fridge'; s.cold_compartment='fridge';
+    s.post_chill_compartment='warm_bench';
+    s.scarify=true; s.scarify_method='mechanical'; s.scarify_intensity=5;
+  }
+  return s;
+}
+
+function constrainedTrial(taxon, params, wseed) {
+  var examDepth=params.examDepth||0;
+  var seedsPerTaxon=params.seedsPerTaxon||20;
+  var laborPerDay=params.laborPerDay||5;
+  var timeLimit=params.timeLimit||180;
+  var examCost=EXAM_COST[examDepth]||0;
+  var seedsForSow=Math.max(1, seedsPerTaxon-examCost);
+
+  var inferredDC=inferDormancy(taxon.dormancy_class, examDepth);
+  var correct=inferredDC===taxon.dormancy_class;
+  var strat=naiveStrategy(inferredDC, taxon.warm_days_req, laborPerDay);
+
+  var dc=taxon.dormancy_class, chillReq=taxon.chill_days_req, warmReq=taxon.warm_days_req;
+  var SEEDS=seedsForSow, alive=SEEDS, scarified=false;
+
+  if (strat.scarify&&(dc==='PY'||dc==='PY_PD')) {
+    var sc=scarify(strat.scarify_method,strat.scarify_intensity,SEEDS);
+    alive=sc.surviving;
+    scarified=sc.permeable>0&&sc.permeable>=sc.surviving*0.5;
+    if (alive<=0) return {d50:999,germ:0,correct:correct,seeds_exam:examCost,labor_util:0};
+  }
+
+  var pot={alive:alive,germ:0,dead:0,scarified:scarified,chill:0,chillPW:0,
+    wdd:0,wdays:0,warmDone:warmReq===0,mi:65,moist:65,dormBroken:false};
+  var d50=999, sowDay=strat.sow_day;
+  var laborUsed=0, maxDay=Math.min(365,sowDay+timeLimit);
+  var laborAvail=timeLimit*laborPerDay;
+
+  for (var day=sowDay+1; day<=maxDay; day++) {
+    var simDay=day-sowDay;
+    var effChill=(warmReq>0)?pot.chillPW:pot.chill;
+    var chillMet=chillReq===0||effChill>=chillReq;
+    var comp;
+    if (dc==='MPD'&&warmReq>0) {
+      comp=!pot.warmDone?strat.compartment:(chillMet?strat.post_chill_compartment:strat.cold_compartment);
+    } else if ((dc==='PD'||dc==='MPD'||dc==='PY_PD')&&chillReq>0) {
+      comp=chillMet?strat.post_chill_compartment:strat.compartment;
+    } else { comp=strat.compartment; }
+
+    if (simDay%strat.water_freq===0) { laborUsed++; pot.moist=Math.min(100,pot.moist+strat.water_amount); }
+
+    var temp=getTemp(comp,day,wseed);
+    var cu=chillUnits(temp);
+    pot.chill=Math.max(0,pot.chill+cu);
+    if (!pot.warmDone&&warmReq>0) {
+      pot.wdd+=Math.max(0,temp-10); pot.wdays=Math.floor(pot.wdd/10);
+      if (pot.wdays>=warmReq) pot.warmDone=true;
+    } else { pot.wdd+=Math.max(0,temp-10); pot.wdays=Math.floor(pot.wdd/10); }
+    if (pot.warmDone) pot.chillPW=Math.max(0,pot.chillPW+cu);
+    effChill=(warmReq>0)?pot.chillPW:pot.chill;
+    chillMet=chillReq===0||effChill>=chillReq;
+    pot.mi=pot.mi*0.9+pot.moist*0.1;
+    pot.moist=Math.max(0,pot.moist-(MDECAY[comp]||4));
+
+    var live=pot.alive-pot.germ-pot.dead;
+    if (live<=0) break;
+    if (pot.moist<10||pot.moist>92) { for(var x=0;x<live;x++) if(Math.random()<0.08) pot.dead++; }
+    else if (pot.moist<20||pot.moist>85) { for(var x2=0;x2<live;x2++) if(Math.random()<0.03) pot.dead++; }
+    live=pot.alive-pot.germ-pot.dead;
+    if (live<=0) break;
+
+    if (!pot.dormBroken) {
+      if (dc==='PD') pot.dormBroken=chillMet;
+      else if (dc==='MD') pot.dormBroken=pot.wdays>=warmReq;
+      else if (dc==='MPD') {
+        if (warmReq>0&&chillReq>0) pot.dormBroken=pot.warmDone&&chillMet;
+        else if (warmReq>0) pot.dormBroken=pot.wdays>=warmReq;
+        else pot.dormBroken=chillMet;
+      } else if (dc==='PY') pot.dormBroken=pot.scarified;
+      else if (dc==='PY_PD') pot.dormBroken=pot.scarified&&chillMet;
+    }
+    if (pot.dormBroken) {
+      var cfg=DCFG[dc]||DCFG.PD;
+      if (temp>=cfg.minTemp) {
+        var p=cfg.prob;
+        if (pot.mi<20||pot.mi>85) p*=0.1;
+        else if (pot.mi<40||pot.mi>65) p*=0.5;
+        for (var s=0;s<live;s++) if (Math.random()<p) pot.germ++;
+      }
+    }
+    if (pot.dead>=pot.alive) break;
+    if (pot.germ>=SEEDS*0.5&&d50===999) { d50=simDay; break; }
+  }
+  return {d50:d50, germ:pot.germ, correct:correct, seeds_exam:examCost,
+          labor_util:laborAvail>0?Math.round(laborUsed/laborAvail*100):0};
+}
+
+function runConstrained(msg) {
+  var taxa=msg.taxa, reps=msg.reps||3;
+  var examDepth=msg.examDepth||2;
+  var benchLimit=msg.benchLimit||10;
+  var seedBudget=msg.seedBudget||200;
+  var laborPerDay=msg.laborPerDay||8;
+  var timeLimit=msg.timeLimit||180;
+
+  var active=taxa.slice(0,benchLimit);
+  var seedsPerTaxon=Math.max(5,Math.floor(seedBudget/active.length));
+  var params={examDepth:examDepth,seedsPerTaxon:seedsPerTaxon,laborPerDay:laborPerDay,timeLimit:timeLimit};
+  var results=[];
+
+  for (var i=0;i<active.length;i++) {
+    var t=active[i];
+    var taxon={dormancy_class:t.dormancy_class,
+               chill_days_req:parseInt(t.chill_days_req)||0,
+               warm_days_req:parseInt(t.warm_days_req)||0};
+    var totD50=0,totGerm=0,totCorrect=0,totExam=0,totLabor=0;
+    for (var r=0;r<reps;r++) {
+      var res=constrainedTrial(taxon,params,r*137+42);
+      totD50+=res.d50<999?res.d50:timeLimit;
+      totGerm+=res.germ; if(res.correct) totCorrect++;
+      totExam+=res.seeds_exam; totLabor+=res.labor_util;
+    }
+    results.push({taxon_id:parseInt(t.id),taxon:t.taxon,genus:t.genus,family:t.family,
+      dormancy_class:t.dormancy_class,
+      avg_days:Math.round(totD50/reps), germ_rate:Math.round(totGerm/reps*10)/10,
+      correct_pct:Math.round(totCorrect/reps*100),
+      seeds_exam:Math.round(totExam/reps), labor_util:Math.round(totLabor/reps),
+      skipped:false});
+    self.postMessage({type:'progress-c',done:i+1,total:active.length});
+  }
+  for (var j=benchLimit;j<taxa.length;j++) {
+    var ts=taxa[j];
+    results.push({taxon_id:parseInt(ts.id),taxon:ts.taxon,genus:ts.genus,family:ts.family,
+      dormancy_class:ts.dormancy_class,
+      avg_days:999,germ_rate:0,correct_pct:0,seeds_exam:0,labor_util:0,skipped:true});
+  }
+  self.postMessage({type:'complete-c',results:results,
+    meta:{benchLimit:benchLimit,seedBudget:seedBudget,seedsPerTaxon:seedsPerTaxon,
+          laborPerDay:laborPerDay,timeLimit:timeLimit,examDepth:examDepth}});
+}
+
 self.onmessage = function(e) {
   var msg=e.data;
+  if (msg.cmd==='run-constrained') { runConstrained(msg); return; }
   if (msg.cmd!=='run') return;
   var taxa=msg.taxa, N=msg.N||200, reps=msg.reps||3;
   var results=[];
@@ -547,7 +801,40 @@ self.onmessage = function(e) {
     return '<span class="dc-badge dc-'+dc.replace('_','-')+'">'+dc+'</span>';
   }
 
+  var currentMode = 'omni';
+
+  var PRESETS = {
+    intro:    {examDepth:1, benchLimit:6,  seedBudget:60,  laborPerDay:8,  timeLimit:90},
+    advanced: {examDepth:2, benchLimit:10, seedBudget:200, laborPerDay:10, timeLimit:180},
+    manager:  {examDepth:2, benchLimit:30, seedBudget:800, laborPerDay:20, timeLimit:365},
+    custom:   null
+  };
+
+  window.setMode = function(mode) {
+    currentMode = mode;
+    document.getElementById('tab-omni').classList.toggle('active', mode==='omni');
+    document.getElementById('tab-constrained').classList.toggle('active', mode==='constrained');
+    document.getElementById('constrained-panel').style.display = mode==='constrained' ? 'block' : 'none';
+    if (mode==='constrained') loadPreset();
+  };
+
+  window.loadPreset = function() {
+    var key = document.getElementById('preset-select').value;
+    var p = PRESETS[key];
+    if (!p) return; // custom: let user set manually
+    function setSlider(id, labelId, val) {
+      var el = document.getElementById(id);
+      if (el) { el.value = val; document.getElementById(labelId).textContent = val; }
+    }
+    setSlider('exam-depth',   'exam-val',   p.examDepth);
+    setSlider('bench-limit',  'bench-val',  p.benchLimit);
+    setSlider('seed-budget',  'seed-val',   p.seedBudget);
+    setSlider('labor-per-day','labor-val',  p.laborPerDay);
+    setSlider('time-limit',   'time-val',   p.timeLimit);
+  };
+
   window.runSimulation = function() {
+    if (currentMode === 'constrained') { runConstrainedMode(); return; }
     var btn=document.getElementById('run-btn');
     btn.disabled=true; btn.textContent='Running...';
     var N=parseInt(document.getElementById('n-runs').value);
@@ -719,6 +1006,115 @@ self.onmessage = function(e) {
   function renderTree(tree) {
     document.getElementById('tree-viz').innerHTML=
       '<div class="tree-container">'+renderTreeNode(tree,0)+'</div>';
+  }
+
+  // --- Constrained mode ---
+
+  function runConstrainedMode() {
+    var btn = document.getElementById('run-btn');
+    btn.disabled = true; btn.textContent = 'Running...';
+    var reps = parseInt(document.getElementById('n-reps').value);
+    var examDepth  = parseInt(document.getElementById('exam-depth').value);
+    var benchLimit = parseInt(document.getElementById('bench-limit').value);
+    var seedBudget = parseInt(document.getElementById('seed-budget').value);
+    var laborPerDay= parseInt(document.getElementById('labor-per-day').value);
+    var timeLimit  = parseInt(document.getElementById('time-limit').value);
+    var filterDCs  = Array.from(document.querySelectorAll('.dc-filter:checked')).map(function(el){return el.value;});
+
+    document.getElementById('sim-progress-c').style.display = 'block';
+    document.getElementById('sim-results-c').style.display  = 'none';
+    document.getElementById('prog-total-c').textContent = Math.min(benchLimit, 40);
+    document.getElementById('prog-done-c').textContent  = '0';
+    document.getElementById('progress-bar-c').style.width = '0%';
+
+    function doRun(taxa) {
+      var filtered = taxa.filter(function(t){return filterDCs.indexOf(t.dormancy_class)>=0;});
+      var workerSrc = document.getElementById('sim-worker-src').textContent;
+      var blob = new Blob([workerSrc],{type:'application/javascript'});
+      if (simWorker) simWorker.terminate();
+      simWorker = new Worker(URL.createObjectURL(blob));
+
+      simWorker.onmessage = function(e) {
+        var msg = e.data;
+        if (msg.type === 'progress-c') {
+          var pct = Math.round(msg.done/msg.total*100);
+          document.getElementById('progress-bar-c').style.width = pct+'%';
+          document.getElementById('prog-done-c').textContent = msg.done;
+        } else if (msg.type === 'complete-c') {
+          document.getElementById('sim-progress-c').style.display = 'none';
+          btn.disabled = false; btn.textContent = 'Run Simulation';
+          renderConstrainedResults(msg.results, msg.meta);
+        } else if (msg.type === 'progress') {
+          // ignore omniscient progress if constrained is running
+        }
+      };
+
+      simWorker.postMessage({cmd:'run-constrained', taxa:filtered,
+        reps:reps, examDepth:examDepth, benchLimit:benchLimit,
+        seedBudget:seedBudget, laborPerDay:laborPerDay, timeLimit:timeLimit});
+    }
+
+    if (taxaCache) {
+      doRun(taxaCache);
+    } else {
+      fetch('data/taxa.csv')
+        .then(function(r){return r.text();})
+        .then(function(text){taxaCache=RadicleGame.parseCSV(text); doRun(taxaCache);})
+        .catch(function(err){btn.disabled=false; btn.textContent='Run Simulation'; alert('Failed: '+err.message);});
+    }
+  }
+
+  function renderConstrainedResults(results, meta) {
+    var active  = results.filter(function(r){return !r.skipped;});
+    var skipped = results.filter(function(r){return  r.skipped;});
+    var succeeded = active.filter(function(r){return r.avg_days<meta.timeLimit;});
+    var avgCorrect= active.length ? Math.round(active.reduce(function(s,r){return s+r.correct_pct;},0)/active.length) : 0;
+    var avgLabor  = active.length ? Math.round(active.reduce(function(s,r){return s+r.labor_util; },0)/active.length) : 0;
+    var examDepthLabel = ['blind','coat only','+embryo','+water test'][meta.examDepth]||'?';
+
+    // Resource summary cards
+    var cards = [
+      {label:'Taxa run',     val:active.length,  sub:'of '+results.length+' total'},
+      {label:'Succeeded',    val:succeeded.length, sub:(active.length?Math.round(succeeded.length/active.length*100):0)+'% rate'},
+      {label:'Correct ID',   val:avgCorrect+'%',  sub:examDepthLabel+' exam'},
+      {label:'Labor used',   val:avgLabor+'%',     sub:'avg utilization'},
+      {label:'Seeds/taxon',  val:meta.seedsPerTaxon, sub:meta.seedBudget+' budget'},
+      {label:'Time limit',   val:meta.timeLimit+'d', sub:meta.laborPerDay+' labor/d'}
+    ];
+    var cardHtml = cards.map(function(c){
+      return '<div class="res-card"><div class="res-label">'+c.label+'</div>'
+            +'<div class="res-val">'+c.val+'</div><div class="res-sub">'+c.sub+'</div></div>';
+    }).join('');
+    document.getElementById('res-summary-c').innerHTML = cardHtml;
+
+    // Results table
+    var html = '<table class="results-table"><thead><tr>'
+      +'<th>Taxon</th><th>Family</th><th>Class</th>'
+      +'<th>Avg Days</th><th>Correct ID</th><th>Seeds Exam</th><th>Labor Use</th>'
+      +'</tr></thead><tbody>';
+
+    results.forEach(function(r) {
+      if (r.skipped) {
+        html += '<tr class="skipped-row"><td colspan="7"><em>'+r.taxon+'</em> — skipped (bench limit)</td></tr>';
+        return;
+      }
+      var rc = r.avg_days >= meta.timeLimit ? 'failed-row' : r.avg_days < 90 ? 'good-row' : r.avg_days < 180 ? '' : 'warn-row';
+      var correctSpan = r.correct_pct >= 80
+        ? '<span class="class-ok">'+r.correct_pct+'%</span>'
+        : '<span class="class-fail">'+r.correct_pct+'%</span>';
+      html += '<tr class="'+rc+'">'
+        +'<td><em>'+r.taxon+'</em></td>'
+        +'<td>'+r.family+'</td>'
+        +'<td>'+dcBadge(r.dormancy_class)+'</td>'
+        +'<td>'+(r.avg_days>=meta.timeLimit?'timeout':r.avg_days+'d')+'</td>'
+        +'<td>'+correctSpan+'</td>'
+        +'<td>'+r.seeds_exam+'</td>'
+        +'<td>'+r.labor_util+'%</td>'
+        +'</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('results-table-c-wrap').innerHTML = html;
+    document.getElementById('sim-results-c').style.display = 'block';
   }
 
 })();
