@@ -1,0 +1,725 @@
+---
+title: "Radicle — Simulation Lab"
+---
+
+<style>
+.sim-intro { color: #aaa; margin-bottom: 1.5rem; max-width: 720px; }
+.sim-controls { background: #111; border: 1px solid #333; border-radius: 6px; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; max-width: 720px; }
+.control-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+.control-row label { color: #ccc; white-space: nowrap; }
+.control-row input[type=range] { flex: 1; min-width: 120px; max-width: 240px; }
+.dc-filter-group { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.dc-filter-group label { display: flex; align-items: center; gap: 0.3rem; color: #ccc; cursor: pointer; }
+#run-btn { background: #1a6b35; color: #fff; border: none; padding: 0.6rem 1.6rem; border-radius: 4px; cursor: pointer; font-size: 1rem; margin-top: 0.4rem; }
+#run-btn:hover { background: #228843; }
+#run-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+.progress-label { color: #aaa; font-size: 0.9rem; margin-bottom: 0.4rem; }
+.progress-bar-wrap { background: #222; border-radius: 4px; height: 8px; width: 100%; max-width: 600px; overflow: hidden; }
+.progress-bar { background: #1a6b35; height: 100%; transition: width 0.2s; }
+#sim-progress { margin-bottom: 1.5rem; }
+
+/* Aggregate stats */
+.agg-grid { display: grid; gap: 0.6rem; max-width: 700px; margin-bottom: 1.5rem; }
+.stat-row { display: grid; grid-template-columns: 100px 1fr 160px; align-items: center; gap: 0.8rem; }
+.stat-label { font-size: 0.9rem; }
+.stat-n { color: #666; font-size: 0.8rem; }
+.stat-bar-wrap { background: #222; border-radius: 3px; height: 12px; overflow: hidden; }
+.stat-bar { height: 100%; background: #1a6b35; border-radius: 3px; transition: width 0.4s; }
+.stat-val { color: #aaa; font-size: 0.85rem; white-space: nowrap; }
+
+/* Results table */
+.results-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 2rem; }
+.results-table th { background: #1a1a1a; color: #888; text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #333; white-space: nowrap; cursor: pointer; user-select: none; }
+.results-table th:hover { color: #ccc; }
+.results-table td { padding: 0.35rem 0.6rem; border-bottom: 1px solid #1f1f1f; color: #ccc; }
+.results-table tr:hover td { background: #111; }
+.good-row td { border-left: 2px solid #1a6b35; }
+.warn-row td { border-left: 2px solid #7a5c00; }
+.failed-row td { border-left: 2px solid #6b1a1a; color: #666; }
+.dc-badge { display: inline-block; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.75rem; font-family: monospace; }
+.dc-PD    { background: #0d2b45; color: #5b9fd4; }
+.dc-MD    { background: #0d3019; color: #5bd48a; }
+.dc-MPD   { background: #2b1a45; color: #b07af0; }
+.dc-PY    { background: #3d2200; color: #e09040; }
+.dc-PY-PD { background: #3d1a1a; color: #e06060; }
+
+/* Decision tree */
+.tree-container { max-width: 900px; }
+.tree-node { margin: 0.2rem 0; }
+.tree-split { color: #7af0b0; font-family: monospace; font-size: 0.88rem; margin: 0.5rem 0 0.1rem; }
+.tree-branch { border-left: 1px solid #333; margin-left: 0.8rem; padding-left: 1rem; }
+.tree-leaf { background: #0d1a10; border: 1px solid #1a3d22; border-radius: 4px; padding: 0.6rem 0.8rem; margin: 0.3rem 0; font-size: 0.83rem; }
+.tree-leaf-title { color: #5bd48a; font-weight: bold; margin-bottom: 0.3rem; }
+.tree-leaf-row { color: #aaa; margin: 0.1rem 0; }
+.tree-leaf-row strong { color: #ccc; }
+.tree-leaf-taxa { color: #666; font-style: italic; font-size: 0.78rem; margin-top: 0.3rem; }
+.tree-perf { color: #888; font-size: 0.8rem; margin-top: 0.2rem; }
+</style>
+
+<div class="sim-intro">
+<p>Monte Carlo engine: samples thousands of strategies per taxon (scarification method/intensity, compartment sequence, sow timing, watering schedule) and scores them by days to 50% germination. Uses the same ARGUS temperature profiles, Utah chill model, and dormancy break conditions as the game engine. Results feed a CART decision tree that maps dormancy class and requirements to nursery-ready protocols.</p>
+</div>
+
+```{=html}
+<div class="sim-controls">
+  <div class="control-row">
+    <label>Strategies per taxon: <strong id="n-val">200</strong></label>
+    <input type="range" id="n-runs" min="50" max="1000" step="50" value="200"
+           oninput="document.getElementById('n-val').textContent=this.value">
+  </div>
+  <div class="control-row">
+    <label>Reps per strategy: <strong id="rep-val">3</strong></label>
+    <input type="range" id="n-reps" min="2" max="8" value="3"
+           oninput="document.getElementById('rep-val').textContent=this.value">
+  </div>
+  <div class="control-row">
+    <label>Dormancy classes:</label>
+    <div class="dc-filter-group">
+      <label><input type="checkbox" class="dc-filter" value="PD" checked> PD</label>
+      <label><input type="checkbox" class="dc-filter" value="MD" checked> MD</label>
+      <label><input type="checkbox" class="dc-filter" value="MPD" checked> MPD</label>
+      <label><input type="checkbox" class="dc-filter" value="PY" checked> PY</label>
+      <label><input type="checkbox" class="dc-filter" value="PY_PD" checked> PY+PD</label>
+    </div>
+  </div>
+  <button id="run-btn" onclick="runSimulation()">Run Simulation</button>
+</div>
+```
+
+<div id="sim-progress" style="display:none">
+  <div class="progress-label">Simulating <span id="prog-done">0</span> / <span id="prog-total">40</span> taxa...</div>
+  <div class="progress-bar-wrap"><div id="progress-bar" class="progress-bar" style="width:0%"></div></div>
+</div>
+
+<div id="sim-results" style="display:none">
+  <h2>Aggregate: Difficulty by Dormancy Class</h2>
+  <div class="agg-grid" id="agg-stats"></div>
+
+  <h2>Best Strategy Per Taxon</h2>
+  <p style="color:#666;font-size:0.85rem;">Sorted by avg days to 50% germination. Click headers to re-sort.</p>
+  <div id="results-table-wrap"></div>
+
+  <h2>Decision Tree</h2>
+  <p style="color:#666;font-size:0.85rem;">CART tree fitted to simulation results. Each leaf = nursery protocol for that group of taxa.</p>
+  <div id="tree-viz"></div>
+</div>
+
+<!-- Worker source: type=text/plain prevents browser execution -->
+<script type="text/plain" id="sim-worker-src">
+
+// Monthly temperature profiles (ARGUS telemetry 2022-2024, copied from game-state.js)
+var MP = {
+  warm_bench: [
+    {mean:6.7,min:4.6,max:13.2},{mean:7.7,min:4.2,max:15.9},
+    {mean:10.4,min:5.0,max:21.5},{mean:11.4,min:5.7,max:22.0},
+    {mean:17.1,min:9.7,max:29.1},{mean:19.6,min:12.5,max:31.1},
+    {mean:22.9,min:15.2,max:34.1},{mean:21.9,min:15.6,max:31.9},
+    {mean:18.1,min:12.6,max:27.7},{mean:13.5,min:8.9,max:22.3},
+    {mean:8.0,min:4.7,max:15.5},{mean:6.7,min:4.4,max:11.9}
+  ],
+  biodome: [
+    {mean:4.5,min:1.5,max:9.0},{mean:4.1,min:1.3,max:8.0},
+    {mean:6.2,min:2.6,max:11.3},{mean:8.0,min:3.9,max:13.6},
+    {mean:12.9,min:8.3,max:19.1},{mean:15.5,min:11.0,max:21.6},
+    {mean:19.1,min:13.9,max:25.3},{mean:18.8,min:14.3,max:24.4},
+    {mean:15.5,min:11.5,max:20.9},{mean:11.2,min:7.6,max:16.3},
+    {mean:5.4,min:2.6,max:9.2},{mean:4.4,min:2.0,max:7.6}
+  ],
+  outside: [
+    {mean:5.6,min:3.7,max:8.1},{mean:5.9,min:3.6,max:9.0},
+    {mean:7.6,min:4.8,max:11.7},{mean:9.1,min:5.8,max:13.3},
+    {mean:14.0,min:10.2,max:18.9},{mean:16.6,min:12.8,max:21.5},
+    {mean:18.5,min:14.8,max:22.9},{mean:20.0,min:16.2,max:24.9},
+    {mean:16.9,min:13.5,max:21.5},{mean:12.5,min:9.7,max:16.9},
+    {mean:6.9,min:4.7,max:10.2},{mean:6.0,min:4.0,max:8.8}
+  ],
+  fridge: [
+    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
+    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
+    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
+    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
+    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
+    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0}
+  ]
+};
+
+var DIM = [31,28,31,30,31,30,31,31,30,31,30,31];
+
+var DCFG = {
+  PD:    {prob:0.08, minTemp:3},
+  MD:    {prob:0.10, minTemp:10},
+  MPD:   {prob:0.05, minTemp:10},
+  PY:    {prob:0.12, minTemp:10},
+  PY_PD: {prob:0.08, minTemp:10}
+};
+
+var MDECAY = {fridge:2, warm_bench:4, biodome:5, outside:7};
+
+var METHODS = ['mechanical','hot_water','acid'];
+
+// Seeded hash (same as game-state.js)
+function wr(s) {
+  var x = Math.sin(s*127.1+311.7)*43758.5453;
+  return x - Math.floor(x);
+}
+
+function dtmf(doy) {
+  var d = Math.max(1,Math.min(doy,365)), cum=0;
+  for (var m=0; m<12; m++) {
+    if (d<=cum+DIM[m]) return {m:m, f:(d-cum-0.5)/DIM[m]};
+    cum+=DIM[m];
+  }
+  return {m:11, f:1.0};
+}
+
+function getTemp(comp, doy, wseed) {
+  var sd = (wseed||0) + doy*997;
+  var mf = dtmf(doy);
+  var ps = MP[comp] || MP.warm_bench;
+  var p0 = ps[mf.m], p1 = ps[(mf.m+1)%12];
+  var t = Math.max(0,Math.min(1,mf.f));
+  var pm = p0.mean+(p1.mean-p0.mean)*t;
+  var pn = p0.min+(p1.min-p0.min)*t;
+  var px = p0.max+(p1.max-p0.max)*t;
+  var r = (wr(sd)+wr(sd+1e5)+wr(sd+2e5)+wr(sd+3e5))/4;
+  var z = (r-0.5)*3.46;
+  var sigma = (px-pn)/5;
+  return Math.min(px+1, Math.max(pn-1, pm+z*sigma));
+}
+
+function chillUnits(temp) {
+  if (temp<0)   return 0;
+  if (temp<1.5) return 0.5;
+  if (temp<=7)  return 1.0;
+  if (temp<=13) return 0.5;
+  if (temp<=16) return 0;
+  return -0.5;
+}
+
+// Scarification outcome (mirrors game-state.js scarifySeeds logic)
+function scarify(method, intensity, n) {
+  var sv, pm;
+  if (method==='mechanical') {
+    sv = intensity<=3?0.95:intensity<=6?0.85:intensity<=8?0.70:0.40;
+    pm = intensity<=2?0.2:intensity<=5?0.6:0.9;
+  } else if (method==='hot_water') {
+    sv = intensity<=3?0.95:intensity<=6?0.80:intensity<=8?0.50:0.15;
+    pm = intensity<=2?0.1:intensity<=5?0.5:0.85;
+  } else {
+    sv = intensity<=3?0.90:intensity<=6?0.75:intensity<=8?0.55:0.20;
+    pm = intensity<=2?0.3:intensity<=6?0.7:0.95;
+  }
+  var surviving = Math.round(n*sv);
+  var permeable = Math.round(surviving*pm);
+  return {surviving:surviving, permeable:permeable};
+}
+
+function sampleStrategy(dc, warmReq) {
+  var s = {};
+  s.sow_day = 1 + Math.floor(Math.random()*340);
+  s.water_freq = [1,2,3,5,7][Math.floor(Math.random()*5)];
+  s.water_amount = 10 + Math.floor(Math.random()*41);
+
+  var r = Math.random();
+  if (dc==='PD') {
+    s.compartment = r<0.55?'fridge':r<0.80?'biodome':'outside';
+    s.cold_compartment = s.compartment;
+    // After chill met, optionally move to a slightly warmer spot for germination
+    s.post_chill_compartment = Math.random()<0.4 ? (Math.random()<0.5?'biodome':'outside') : s.compartment;
+    s.scarify = false;
+  } else if (dc==='MD') {
+    s.compartment = r<0.60?'warm_bench':r<0.85?'biodome':'outside';
+    s.cold_compartment = s.compartment;
+    s.post_chill_compartment = s.compartment;
+    s.scarify = false;
+  } else if (dc==='MPD') {
+    if (warmReq>0) {
+      s.compartment = Math.random()<0.70?'warm_bench':'biodome';
+      var r2 = Math.random();
+      s.cold_compartment = r2<0.55?'fridge':r2<0.80?'biodome':'outside';
+      s.post_chill_compartment = Math.random()<0.65?'warm_bench':'biodome';
+    } else {
+      s.compartment = r<0.55?'fridge':r<0.80?'biodome':'outside';
+      s.cold_compartment = s.compartment;
+      s.post_chill_compartment = Math.random()<0.5?'warm_bench':'biodome';
+    }
+    s.scarify = false;
+  } else if (dc==='PY') {
+    s.compartment = r<0.60?'warm_bench':r<0.85?'biodome':'outside';
+    s.cold_compartment = s.compartment;
+    s.post_chill_compartment = s.compartment;
+    s.scarify = true;
+    s.scarify_method = METHODS[Math.floor(Math.random()*3)];
+    s.scarify_intensity = 1+Math.floor(Math.random()*9);
+  } else { // PY_PD
+    s.compartment = r<0.55?'fridge':r<0.80?'biodome':'outside';
+    s.cold_compartment = s.compartment;
+    s.post_chill_compartment = Math.random()<0.65?'warm_bench':'biodome';
+    s.scarify = true;
+    s.scarify_method = METHODS[Math.floor(Math.random()*3)];
+    s.scarify_intensity = 1+Math.floor(Math.random()*9);
+  }
+  return s;
+}
+
+function simRun(taxon, strat, wseed) {
+  var dc=taxon.dormancy_class, chillReq=taxon.chill_days_req, warmReq=taxon.warm_days_req;
+  var SEEDS=20, alive=SEEDS;
+  var scarified=false;
+
+  if (strat.scarify && (dc==='PY'||dc==='PY_PD')) {
+    var sc=scarify(strat.scarify_method, strat.scarify_intensity, SEEDS);
+    alive=sc.surviving;
+    scarified = sc.permeable>0 && sc.permeable>=sc.surviving*0.5;
+    if (alive<=0) return {d50:999,germ:0};
+  }
+
+  var pot={
+    alive:alive, germ:0, dead:0,
+    scarified:scarified,
+    chill:0, chillPW:0,
+    wdd:0, wdays:0,
+    warmDone:warmReq===0,
+    mi:65, moist:65,
+    dormBroken:false
+  };
+
+  var d50=999, sowDay=strat.sow_day;
+
+  for (var day=sowDay+1; day<=365; day++) {
+    var simDay=day-sowDay;
+
+    // Determine effective chill from yesterday's state
+    var effChill=(warmReq>0)?pot.chillPW:pot.chill;
+    var chillMet=chillReq===0 || effChill>=chillReq;
+
+    // Compartment phase logic (mirrors game dormancy sequence)
+    var comp;
+    if (dc==='MPD' && warmReq>0) {
+      comp = !pot.warmDone ? strat.compartment : (chillMet ? strat.post_chill_compartment : strat.cold_compartment);
+    } else if ((dc==='PD'||dc==='MPD'||dc==='PY_PD') && chillReq>0) {
+      comp = chillMet ? strat.post_chill_compartment : strat.compartment;
+    } else {
+      comp = strat.compartment;
+    }
+
+    // Water
+    if (simDay%strat.water_freq===0) pot.moist=Math.min(100, pot.moist+strat.water_amount);
+
+    // Temperature for this compartment
+    var temp=getTemp(comp, day, wseed);
+
+    // Chill accumulation
+    var cu=chillUnits(temp);
+    pot.chill=Math.max(0, pot.chill+cu);
+
+    // Warm degree-days (MPD warm phase)
+    if (!pot.warmDone && warmReq>0) {
+      pot.wdd+=Math.max(0,temp-10);
+      pot.wdays=Math.floor(pot.wdd/10);
+      if (pot.wdays>=warmReq) pot.warmDone=true;
+    } else {
+      pot.wdd+=Math.max(0,temp-10);
+      pot.wdays=Math.floor(pot.wdd/10);
+    }
+
+    // Post-warm chill only accumulates after warm phase (MPD sequence enforcement)
+    if (pot.warmDone) pot.chillPW=Math.max(0, pot.chillPW+cu);
+
+    // Recompute effective chill with today's accumulation
+    effChill=(warmReq>0)?pot.chillPW:pot.chill;
+    chillMet=chillReq===0 || effChill>=chillReq;
+
+    // Moisture EMA
+    pot.mi=pot.mi*0.9 + pot.moist*0.1;
+    // Moisture decay
+    pot.moist=Math.max(0, pot.moist-(MDECAY[comp]||4));
+
+    // Seed death from moisture extremes
+    var liveSeeds=pot.alive-pot.germ-pot.dead;
+    if (liveSeeds<=0) break;
+
+    if (pot.moist<10||pot.moist>92) {
+      for (var d=0;d<liveSeeds;d++) if (Math.random()<0.08) pot.dead++;
+    } else if (pot.moist<20||pot.moist>85) {
+      for (var d2=0;d2<liveSeeds;d2++) if (Math.random()<0.03) pot.dead++;
+    }
+
+    liveSeeds=pot.alive-pot.germ-pot.dead;
+    if (liveSeeds<=0) break;
+
+    // Dormancy break check
+    if (!pot.dormBroken) {
+      if (dc==='PD') {
+        pot.dormBroken=chillMet;
+      } else if (dc==='MD') {
+        pot.dormBroken=pot.wdays>=warmReq;
+      } else if (dc==='MPD') {
+        if (warmReq>0&&chillReq>0) pot.dormBroken=pot.warmDone&&chillMet;
+        else if (warmReq>0)         pot.dormBroken=pot.wdays>=warmReq;
+        else                         pot.dormBroken=chillMet;
+      } else if (dc==='PY') {
+        pot.dormBroken=pot.scarified;
+      } else if (dc==='PY_PD') {
+        pot.dormBroken=pot.scarified&&chillMet;
+      }
+    }
+
+    // Germination roll
+    if (pot.dormBroken) {
+      var cfg=DCFG[dc]||DCFG.PD;
+      if (temp>=cfg.minTemp) {
+        var p=cfg.prob;
+        if (pot.mi<20||pot.mi>85)       p*=0.1;
+        else if (pot.mi<40||pot.mi>65)  p*=0.5;
+        for (var s=0;s<liveSeeds;s++) if (Math.random()<p) pot.germ++;
+      }
+    }
+
+    if (pot.dead>=pot.alive) break;
+
+    if (pot.germ>=SEEDS*0.5 && d50===999) {
+      d50=simDay;
+      break;
+    }
+  }
+  return {d50:d50, germ:pot.germ};
+}
+
+function evalStrat(taxon, strat, reps) {
+  var total=0, succ=0;
+  for (var r=0;r<reps;r++) {
+    var res=simRun(taxon, strat, r*137+42);
+    if (res.d50<999) { total+=res.d50; succ++; }
+    else total+=365;
+  }
+  return {avg:total/reps, rate:succ/reps};
+}
+
+// --- CART decision tree ---
+
+function sse(arr) {
+  if (!arr.length) return 0;
+  var mn=arr.reduce(function(a,b){return a+b;},0)/arr.length;
+  return arr.reduce(function(s,v){return s+(v-mn)*(v-mn);},0);
+}
+
+function partition(data, feat, thresh) {
+  var L=[],R=[];
+  data.forEach(function(d) {
+    (typeof thresh==='string' ? d[feat]===thresh : d[feat]<=thresh) ? L.push(d) : R.push(d);
+  });
+  return [L,R];
+}
+
+function bestSplit(data, feats, numFeats) {
+  var best={ssr:Infinity,feat:null,thresh:null,L:[],R:[]};
+  feats.forEach(function(f) {
+    var vals={};
+    data.forEach(function(d){vals[d[f]]=1;});
+    Object.keys(vals).forEach(function(v) {
+      var thresh=numFeats.indexOf(f)>=0 ? parseFloat(v) : v;
+      var parts=partition(data,f,thresh);
+      if (!parts[0].length||!parts[1].length) return;
+      var ssr=sse(parts[0].map(function(d){return d.avg_days;}))
+             +sse(parts[1].map(function(d){return d.avg_days;}));
+      if (ssr<best.ssr) best={ssr:ssr,feat:f,thresh:thresh,L:parts[0],R:parts[1]};
+    });
+  });
+  return best;
+}
+
+function leafSummary(data) {
+  if (!data.length) return null;
+  var avgD=data.reduce(function(s,d){return s+d.avg_days;},0)/data.length;
+  var avgR=data.reduce(function(s,d){return s+d.success_rate;},0)/data.length;
+  var compCount={},scarCount={},sowDays=[],wfreqs=[],wamts=[];
+
+  data.forEach(function(d) {
+    var s=d.best_strategy; if (!s) return;
+    var seq=s.compartment;
+    if (s.cold_compartment&&s.cold_compartment!==s.compartment) seq+='->'+s.cold_compartment;
+    if (s.post_chill_compartment&&s.post_chill_compartment!==s.cold_compartment&&s.post_chill_compartment!==s.compartment)
+      seq+='->'+s.post_chill_compartment;
+    compCount[seq]=(compCount[seq]||0)+1;
+    var sm=s.scarify?s.scarify_method+'/'+s.scarify_intensity:'none';
+    scarCount[sm]=(scarCount[sm]||0)+1;
+    sowDays.push(s.sow_day);
+    wfreqs.push(s.water_freq);
+    wamts.push(s.water_amount);
+  });
+
+  var modalComp=Object.keys(compCount).reduce(function(a,b){return compCount[a]>compCount[b]?a:b;});
+  var modalScar=Object.keys(scarCount).reduce(function(a,b){return scarCount[a]>scarCount[b]?a:b;});
+  var avgSow=Math.round(sowDays.reduce(function(a,b){return a+b;},0)/sowDays.length);
+  var avgFreq=Math.round(wfreqs.reduce(function(a,b){return a+b;},0)/wfreqs.length*10)/10;
+  var avgAmt =Math.round(wamts.reduce(function(a,b){return a+b;},0)/wamts.length);
+
+  return {
+    compartment_seq:modalComp, scarify:modalScar,
+    sow_day:avgSow, water_freq:avgFreq, water_amount:avgAmt,
+    avg_days:Math.round(avgD), success_rate:Math.round(avgR),
+    n:data.length,
+    taxa:data.map(function(d){return d.taxon;})
+  };
+}
+
+function buildTree(data, feats, numFeats, depth) {
+  if (data.length<=2||depth===0) return {leaf:true,summary:leafSummary(data)};
+  var sp=bestSplit(data,feats,numFeats);
+  if (!sp.feat||!sp.L.length||!sp.R.length) return {leaf:true,summary:leafSummary(data)};
+  return {
+    leaf:false, feature:sp.feat, threshold:sp.thresh,
+    isNumeric:numFeats.indexOf(sp.feat)>=0,
+    left:buildTree(sp.L,feats,numFeats,depth-1),
+    right:buildTree(sp.R,feats,numFeats,depth-1)
+  };
+}
+
+self.onmessage = function(e) {
+  var msg=e.data;
+  if (msg.cmd!=='run') return;
+  var taxa=msg.taxa, N=msg.N||200, reps=msg.reps||3;
+  var results=[];
+
+  for (var i=0;i<taxa.length;i++) {
+    var t=taxa[i];
+    var dc=t.dormancy_class;
+    var warmReq=parseInt(t.warm_days_req)||0;
+    var chillReq=parseInt(t.chill_days_req)||0;
+    var taxon={dormancy_class:dc, chill_days_req:chillReq, warm_days_req:warmReq};
+
+    var best=null, bestScore=Infinity, bestStats=null;
+    for (var n=0;n<N;n++) {
+      var strat=sampleStrategy(dc,warmReq);
+      var stats=evalStrat(taxon,strat,reps);
+      var score=stats.avg*(2-stats.rate); // penalise low success
+      if (score<bestScore) { bestScore=score; best=strat; bestStats=stats; }
+    }
+
+    results.push({
+      taxon_id:parseInt(t.id), taxon:t.taxon, genus:t.genus, family:t.family,
+      dormancy_class:dc, chill_days_req:chillReq, warm_days_req:warmReq,
+      needs_scarification:t.needs_scarification,
+      best_strategy:best,
+      avg_days:bestStats?Math.round(bestStats.avg):999,
+      success_rate:bestStats?Math.round(bestStats.rate*100):0
+    });
+
+    self.postMessage({type:'progress',done:i+1,total:taxa.length});
+  }
+
+  var feats=['dormancy_class','chill_days_req','warm_days_req','needs_scarification'];
+  var numFeats=['chill_days_req','warm_days_req'];
+  var tree=buildTree(results,feats,numFeats,4);
+
+  self.postMessage({type:'complete',results:results,tree:tree});
+};
+
+</script>
+
+<script>
+(function() {
+  var simWorker = null;
+  var taxaCache = null;
+  var allResults = [];
+
+  var COMP_SHORT = {fridge:'Fridge',warm_bench:'Warm Bench',biodome:'Biodome',outside:'Outside'};
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var MONTH_STARTS = [1,32,60,91,121,152,182,213,244,274,305,335];
+
+  function dayToMonth(d) {
+    for (var m=11;m>=0;m--) { if (d>=MONTH_STARTS[m]) return MONTHS[m]; }
+    return 'Jan';
+  }
+
+  function compSeqLabel(s) {
+    if (!s) return '?';
+    var parts=[COMP_SHORT[s.compartment]||s.compartment];
+    if (s.cold_compartment && s.cold_compartment!==s.compartment)
+      parts.push(COMP_SHORT[s.cold_compartment]||s.cold_compartment);
+    if (s.post_chill_compartment && s.post_chill_compartment!==s.cold_compartment && s.post_chill_compartment!==s.compartment)
+      parts.push(COMP_SHORT[s.post_chill_compartment]||s.post_chill_compartment);
+    return parts.join(' → ');
+  }
+
+  function dcBadge(dc) {
+    return '<span class="dc-badge dc-'+dc.replace('_','-')+'">'+dc+'</span>';
+  }
+
+  window.runSimulation = function() {
+    var btn=document.getElementById('run-btn');
+    btn.disabled=true; btn.textContent='Running...';
+    var N=parseInt(document.getElementById('n-runs').value);
+    var reps=parseInt(document.getElementById('n-reps').value);
+    var filterDCs=Array.from(document.querySelectorAll('.dc-filter:checked')).map(function(el){return el.value;});
+
+    document.getElementById('sim-progress').style.display='block';
+    document.getElementById('sim-results').style.display='none';
+
+    function doRun(taxa) {
+      var filtered=taxa.filter(function(t){return filterDCs.indexOf(t.dormancy_class)>=0;});
+      document.getElementById('prog-total').textContent=filtered.length;
+      document.getElementById('prog-done').textContent='0';
+      document.getElementById('progress-bar').style.width='0%';
+
+      var workerSrc=document.getElementById('sim-worker-src').textContent;
+      var blob=new Blob([workerSrc],{type:'application/javascript'});
+      if (simWorker) simWorker.terminate();
+      simWorker=new Worker(URL.createObjectURL(blob));
+
+      simWorker.onmessage=function(e) {
+        var msg=e.data;
+        if (msg.type==='progress') {
+          var pct=Math.round(msg.done/msg.total*100);
+          document.getElementById('progress-bar').style.width=pct+'%';
+          document.getElementById('prog-done').textContent=msg.done;
+        } else if (msg.type==='complete') {
+          document.getElementById('sim-progress').style.display='none';
+          btn.disabled=false; btn.textContent='Run Simulation';
+          allResults=msg.results;
+          renderResults(msg.results, msg.tree);
+        }
+      };
+
+      simWorker.postMessage({cmd:'run',taxa:filtered,N:N,reps:reps});
+    }
+
+    if (taxaCache) {
+      doRun(taxaCache);
+    } else {
+      fetch('data/taxa.csv')
+        .then(function(r){return r.text();})
+        .then(function(text){
+          taxaCache=RadicleGame.parseCSV(text);
+          doRun(taxaCache);
+        })
+        .catch(function(err){
+          btn.disabled=false; btn.textContent='Run Simulation';
+          alert('Failed to load taxa.csv: '+err.message);
+        });
+    }
+  };
+
+  function renderResults(results, tree) {
+    renderAgg(results);
+    renderTable(results);
+    renderTree(tree);
+    document.getElementById('sim-results').style.display='block';
+  }
+
+  function renderAgg(results) {
+    var byClass={};
+    results.forEach(function(r){
+      if (!byClass[r.dormancy_class]) byClass[r.dormancy_class]=[];
+      byClass[r.dormancy_class].push(r);
+    });
+    var maxDays=Math.max.apply(null,results.map(function(r){return r.avg_days<999?r.avg_days:0;}));
+    var html='';
+    ['PD','MD','MPD','PY','PY_PD'].forEach(function(dc){
+      var g=byClass[dc]; if (!g||!g.length) return;
+      var avgD=Math.round(g.reduce(function(s,r){return s+r.avg_days;},0)/g.length);
+      var avgR=Math.round(g.reduce(function(s,r){return s+r.success_rate;},0)/g.length);
+      var pct=Math.round(Math.min(avgD,365)/365*100);
+      html+='<div class="stat-row">'
+        +'<div class="stat-label">'+dcBadge(dc)+'<br><span class="stat-n">'+g.length+' taxa</span></div>'
+        +'<div class="stat-bar-wrap"><div class="stat-bar" style="width:'+pct+'%"></div></div>'
+        +'<div class="stat-val">'+avgD+'d avg &bull; '+avgR+'% success</div>'
+        +'</div>';
+    });
+    document.getElementById('agg-stats').innerHTML=html;
+  }
+
+  var sortKey='avg_days', sortDir=1;
+
+  function renderTable(results) {
+    var sorted=results.slice().sort(function(a,b){return (a[sortKey]-b[sortKey])*sortDir;});
+    var html='<table class="results-table"><thead><tr>'
+      +'<th onclick="window.sortTable(\'taxon\')">Taxon</th>'
+      +'<th onclick="window.sortTable(\'family\')">Family</th>'
+      +'<th onclick="window.sortTable(\'dormancy_class\')">Class</th>'
+      +'<th>Compartment Sequence</th>'
+      +'<th onclick="window.sortTable(\'sow_day\')">Sow</th>'
+      +'<th>Water</th>'
+      +'<th>Scarify</th>'
+      +'<th onclick="window.sortTable(\'avg_days\')" style="color:#5bd48a">Avg Days ↑</th>'
+      +'<th onclick="window.sortTable(\'success_rate\')">Success</th>'
+      +'</tr></thead><tbody>';
+
+    sorted.forEach(function(r) {
+      var s=r.best_strategy;
+      var rc=r.avg_days>=350?'failed-row':r.avg_days<90?'good-row':r.avg_days<180?'':'warn-row';
+      html+='<tr class="'+rc+'">'
+        +'<td><em>'+r.taxon+'</em></td>'
+        +'<td>'+r.family+'</td>'
+        +'<td>'+dcBadge(r.dormancy_class)+'</td>'
+        +'<td>'+compSeqLabel(s)+'</td>'
+        +'<td>'+(s?dayToMonth(s.sow_day):'?')+'</td>'
+        +'<td>'+(s?'every '+s.water_freq+'d +'+s.water_amount+'%':'?')+'</td>'
+        +'<td>'+(s&&s.scarify?s.scarify_method+' '+s.scarify_intensity+'/10':'none')+'</td>'
+        +'<td>'+(r.avg_days>=999?'—':r.avg_days+'d')+'</td>'
+        +'<td>'+r.success_rate+'%</td>'
+        +'</tr>';
+    });
+    html+='</tbody></table>';
+    document.getElementById('results-table-wrap').innerHTML=html;
+  }
+
+  window.sortTable=function(key) {
+    if (sortKey===key) { sortDir*=-1; }
+    else { sortKey=key; sortDir=1; }
+    renderTable(allResults);
+  };
+
+  // --- Decision tree rendering ---
+
+  function compSeqFromStr(seq) {
+    return seq.split('->').map(function(c){return COMP_SHORT[c.trim()]||c.trim();}).join(' → ');
+  }
+
+  function renderLeaf(node) {
+    var s=node.summary;
+    if (!s) return '<div class="tree-leaf"><em>empty</em></div>';
+    var seq=compSeqFromStr(s.compartment_seq);
+    var html='<div class="tree-leaf">'
+      +'<div class="tree-leaf-title">Recommended Protocol ('+s.n+' taxa)</div>'
+      +'<div class="tree-leaf-row"><strong>Compartment:</strong> '+seq+'</div>'
+      +(s.scarify!=='none'?'<div class="tree-leaf-row"><strong>Scarify:</strong> '+s.scarify+'</div>':'')
+      +'<div class="tree-leaf-row"><strong>Sow:</strong> '+dayToMonth(s.sow_day)+'</div>'
+      +'<div class="tree-leaf-row"><strong>Water:</strong> every '+s.water_freq+'d, +'+s.water_amount+'% per watering</div>'
+      +'<div class="tree-perf">'+s.avg_days+'d avg to 50% germination &bull; '+s.success_rate+'% runs succeeded</div>'
+      +'<div class="tree-leaf-taxa">'+s.taxa.join(', ')+'</div>'
+      +'</div>';
+    return html;
+  }
+
+  var FEAT_LABELS={
+    dormancy_class:'Dormancy class',
+    chill_days_req:'Chill days required',
+    warm_days_req:'Warm days required',
+    needs_scarification:'Needs scarification'
+  };
+
+  function renderTreeNode(node, depth) {
+    if (!node) return '';
+    if (node.leaf) return renderLeaf(node);
+
+    var feat=FEAT_LABELS[node.feature]||node.feature;
+    var leftCond = node.isNumeric ? feat+' &le; '+node.threshold+'d' : feat+' = <strong>'+node.threshold+'</strong>';
+    var rightCond= node.isNumeric ? feat+' &gt; '+node.threshold+'d'  : feat+' &ne; <strong>'+node.threshold+'</strong>';
+
+    return '<div class="tree-node">'
+      +'<div class="tree-split">IF '+leftCond+':</div>'
+      +'<div class="tree-branch">'+renderTreeNode(node.left, depth+1)+'</div>'
+      +'<div class="tree-split">IF '+rightCond+':</div>'
+      +'<div class="tree-branch">'+renderTreeNode(node.right, depth+1)+'</div>'
+      +'</div>';
+  }
+
+  function renderTree(tree) {
+    document.getElementById('tree-viz').innerHTML=
+      '<div class="tree-container">'+renderTreeNode(tree,0)+'</div>';
+  }
+
+})();
+</script>
