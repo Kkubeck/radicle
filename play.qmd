@@ -206,8 +206,7 @@ format: html
   <div class="signal-label">RSV Thunderbird // Propagation Bay // Crew Botanica Operations</div>
   <div class="signal-value">ACTIVE MISSION</div>
   <div style="margin-top: 0.5rem; font-size: 0.75rem; font-family: 'Courier New', monospace;">
-    <a href="bench.html" style="color: var(--radicle-amber, #ffb000); text-decoration: none; border: 1px solid var(--radicle-amber, #ffb000); padding: 2px 8px; margin-right: 0.5rem;">&#9660; My Bench (Calendar / Advance Time)</a>
-    <a href="simulate.html" style="color: var(--radicle-green, #33ff33); text-decoration: none; border: 1px solid var(--radicle-green, #33ff33); padding: 2px 8px;">&#9654; Simulation Lab</a>
+    <a href="bench.html" style="color: var(--radicle-amber, #ffb000); text-decoration: none; border: 1px solid var(--radicle-amber, #ffb000); padding: 2px 8px;">&#9660; My Bench (Calendar / Advance Time)</a>
   </div>
 </div>
 
