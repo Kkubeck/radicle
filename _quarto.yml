@@ -17,8 +17,6 @@ website:
         href: bench.qmd
       - text: "Mission Board"
         href: seed-table.qmd
-      - text: "Simulation Lab"
-        href: simulate.qmd
 
 format:
   html:
