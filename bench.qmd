@@ -267,8 +267,8 @@ format: html
   <!-- Computer Terminal (center desk, CRT monitor) -->
   <div class="hotspot is-link" id="hs-terminal"
        style="left: 43%; top: 38%; width: 11%; height: 26%;"
-       onclick="window.location.href='telemetry.html'">
-    <span class="hotspot-label">Computer Terminal</span>
+       onclick="window.location.href='simulate.html'">
+    <span class="hotspot-label">Simulation Lab</span>
   </div>
 
   <!-- Microscope (center-right on desk) -->
@@ -724,5 +724,15 @@ format: html
 ::: {.signal-label}
 RSV Thunderbird // Propagation Lab // Interactive Bench
 :::
-Click any station in the lab above to interact. Hover to see labels. **Computer Terminal** and **Ship's Library** link to other pages. All other stations open panels below the image.
+Click any station in the lab above to interact. Hover to see labels. Quick access:
+
+```{=html}
+<div style="margin-top: 0.6rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+  <button class="advance-btn" onclick="togglePanel('calendar')" style="font-size: 0.75rem; padding: 5px 14px;">&#128197; Calendar (Advance Time)</button>
+  <button class="advance-btn" onclick="togglePanel('biobank')" style="font-size: 0.75rem; padding: 5px 14px; border-color: var(--radicle-dim);">&#128230; Seed Locker</button>
+  <button class="advance-btn" onclick="togglePanel('notebook')" style="font-size: 0.75rem; padding: 5px 14px; border-color: var(--radicle-dim);">&#128218; Lab Notebook</button>
+  <a href="play.html" style="display: inline-block; background: var(--radicle-panel); border: 2px solid var(--radicle-green); color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem; padding: 5px 14px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em;">&#8680; Propagation Bay</a>
+  <a href="simulate.html" style="display: inline-block; background: var(--radicle-panel); border: 2px solid var(--radicle-dim); color: var(--radicle-dim); font-family: 'Courier New', monospace; font-size: 0.75rem; padding: 5px 14px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em;">&#9654; Simulation Lab</a>
+</div>
+```
 :::
