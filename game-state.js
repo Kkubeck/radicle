@@ -845,7 +845,7 @@
       identified: false
     };
     state.assigned_taxa.push(taxon.id);
-    state.log.push({ day: state.day, text: 'Checked out from Seed Locker: ' + pktId + ' (' + taxon.taxon + ')' });
+    state.log.push({ day: state.day, text: 'Checked out from Seed Locker: ' + pktId + ' (Seed Lot #' + taxon.id + ')' });
     return { success: true, packetId: pktId, seedCount: seedCount };
   }
 

@@ -585,11 +585,15 @@ format: html
       if (available.length === 0) {
         html += '<div style="color: var(--radicle-dim); margin-bottom: 0.8rem;">All seed lots checked out.</div>';
       } else {
-        html += '<div style="max-height: 250px; overflow-y: auto; margin-bottom: 0.8rem;">';
+        html += '<div style="max-height: 300px; overflow-y: auto; margin-bottom: 0.8rem;">';
         for (var i = 0; i < available.length; i++) {
           var t = available[i];
-          html += '<div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #222;">';
-          html += '<span style="font-size: 0.85rem;"><em>' + t.taxon + '</em> <span style="color: var(--radicle-dim);">(' + t.family + ')</span></span>';
+          var site = t.collection_site || 'Unknown provenance';
+          html += '<div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #222;">';
+          html += '<div style="font-size: 0.85rem;">';
+          html += '<span style="color: var(--radicle-green);">Seed Lot #' + t.id + '</span>';
+          html += '<br><span style="color: var(--radicle-dim); font-size: 0.75rem;">' + site + '</span>';
+          html += '</div>';
           html += '<button class="action-btn" style="font-size: 0.7rem; padding: 2px 10px;" onclick="checkoutSeed(' + t.id + ')">Check Out</button>';
           html += '</div>';
         }
@@ -601,10 +605,12 @@ format: html
         for (var i = 0; i < checkedOut.length; i++) {
           var c = checkedOut[i];
           var p = c.packet;
+          var site = c.taxon.collection_site || 'Unknown provenance';
           html += '<div style="padding: 4px 0; border-bottom: 1px solid #222; font-size: 0.85rem;">';
           html += '<span style="color: var(--radicle-amber);">' + (p ? p.id : '?') + '</span>';
-          html += ' <em>' + c.taxon.taxon + '</em>';
+          html += ' Seed Lot #' + c.taxon.id;
           if (p) html += ' | Seeds: ' + p.seed_remaining + '/' + p.total_seed;
+          html += '<br><span style="color: var(--radicle-dim); font-size: 0.75rem;">' + site + '</span>';
           html += '</div>';
         }
         html += '</div>';

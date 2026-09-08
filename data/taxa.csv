@@ -1,41 +1,41 @@
-id,taxon,genus,family,dormancy_class,dormancy_level,treatment,chill_days_req,warm_days_req,needs_scarification
-1,Acer saccharum,Acer,Sapindaceae,PD,not specified,"72 d cold moist, germinate ~5C",72,0,FALSE
-2,Acer glabrum,Acer,Sapindaceae,PD,not specified,60-120 d cold moist (literature); 180 d may reflect population variability,120,0,FALSE
-3,Acer pennsylvanicum,Acer,Sapindaceae,PD,not specified,"90-180 d cold moist, germinate ~5C",135,0,FALSE
-4,Asclepias tuberosa,Asclepias,Apocynaceae,PD,not specified,"~60 d cold moist, then 18-21C",60,0,FALSE
-5,Asclepias viridiflora,Asclepias,Apocynaceae,PD,not specified,"~30 d cold moist, then 18-21C",30,0,FALSE
-6,Helianthus maximiliani,Helianthus,Asteraceae,PD,not specified,"~56 d cold moist, then ~30/15C alternating",56,0,FALSE
-7,Helianthus petiolaris,Helianthus,Asteraceae,PD,not specified,"~42 d cold moist, then ~21C",42,0,FALSE
-8,Liatris ligulistylis,Liatris,Asteraceae,PD,not specified,"60-90 d cold moist (literature), then 18-21C",90,0,FALSE
-9,Aquilegia flavescens,Aquilegia,Ranunculaceae,MPD,nondeep simple,1000 ppm GA3 + 60 d cold (operational protocol); warm for embryo then cold for PD release,60,60,FALSE
-10,Enemion biternatum,Enemion,Ranunculaceae,MPD,nondeep simple,"Moist, ~15/6-20/10C; embryo grows + PD release at alternating temps",30,45,FALSE
-11,Apium graveolens,Apium,Apiaceae,MD,not specified,Moist germination; allow embryo enlargement; avoid excessive heat,0,30,FALSE
-12,Daucus carota,Daucus,Apiaceae,MD,not specified,Moist moderate temperatures; embryo growth precedes radicle emergence,0,30,FALSE
-13,Pastinaca sativa,Pastinaca,Apiaceae,MPD,nondeep simple (variable),Test untreated lot first; embryo development + physiological release; lot-variable,30,45,FALSE
-14,Pulsatilla vernalis,Pulsatilla,Ranunculaceae,MPD,nondeep simple,"Warm for embryo growth, cold strat breaks PD; fresh moist sowing works when PD is shallow",30,30,FALSE
-15,Aquilegia buergeriana,Aquilegia,Ranunculaceae,MPD,nondeep simple,Fresh moist incubation; PD component very shallow; embryo + physiological release overlap at warm,30,30,FALSE
-16,Pulsatilla tonkangensis,Pulsatilla,Ranunculaceae,MPD,nondeep simple,Fresh moist incubation; genus-level MPD; PD component shallow; species data limited,30,30,FALSE
-17,Trillium grandiflorum,Trillium,Melanthiaceae,MPD,deep simple double,Sequential seasonal warm/cold cycles; ~2 winters + 1 summer before emergence,120,90,FALSE
-18,Asarum canadense,Asarum,Aristolochiaceae,MPD,deep-simple epicotyl,"Warm summer, radicle emergence, cold winter, shoot emergence",90,90,FALSE
-19,Jeffersonia diphylla,Jeffersonia,Berberidaceae,MPD,deep simple,"Warm moderate autumn for embryo growth, cold stratification",90,60,FALSE
-20,Delphinium tricorne,Delphinium,Ranunculaceae,MPD,deep complex,~10-12 wk cold near 5C; embryo grows during cold,75,0,FALSE
-21,Erythronium americanum,Erythronium,Liliaceae,MPD,nondeep complex,"Warm strat, cold strat, cool germination",90,60,FALSE
-22,Osmorhiza claytonii,Osmorhiza,Apiaceae,MPD,nondeep complex,"~2-12 wk warm, prolonged cold; experimental max ~24 wk cold",120,60,FALSE
-23,Lomatium dissectum,Lomatium,Apiaceae,MPD,deep complex,Prolonged cold ~3-6C; embryo grows during cold; GA3 does not replace it,120,0,FALSE
-24,Paeonia ostii,Paeonia,Paeoniaceae,MPD,deep simple epicotyl,"Warm, radicle emergence, cold, shoot emergence",90,90,FALSE
-25,Baptisia australis,Baptisia,Fabaceae,PY,not specified,"Scarify, germinate ~25/10C",0,0,TRUE
-26,Lupinus polyphyllus,Lupinus,Fabaceae,PY,expression varies among seeds,"Mechanical scarification, imbibe, sow",0,0,TRUE
-27,Lupinus sericeus,Lupinus,Fabaceae,PY,not specified,Mechanical/acid or controlled hot-water scarification then sow,0,0,TRUE
-28,Amorpha fruticosa,Amorpha,Fabaceae,PY,not specified,"Scarify hard-seed fraction, warm germination",0,0,TRUE
-29,Iliamna rivularis,Iliamna,Malvaceae,PY_PD,nondeep PD,Scarify then 30-60 d cold moist; cold consistently improves PNW populations,45,0,TRUE
-30,Sphaeralcea munroana,Sphaeralcea,Malvaceae,PY,not specified,Mechanical or boiling-water scarification; no cold requirement demonstrated,0,0,TRUE
-31,Gleditsia triacanthos,Gleditsia,Fabaceae,PY,not specified,"Nick/mechanical or acid scarification, warm germination",0,0,TRUE
-32,Gymnocladus dioicus,Gymnocladus,Fabaceae,PY,not specified,"Mechanical/acid/hot-water scarification, imbibe, sow",0,0,TRUE
-33,Cercis canadensis,Cercis,Fabaceae,PY_PD,not specified,"Scarify, 35-56 d cold moist, ~21C",45,0,TRUE
-34,Ceanothus velutinus,Ceanothus,Rhamnaceae,PY_PD,not specified,"Hot water/acid scarify, 60-90 d cold moist",75,0,TRUE
-35,Ceanothus sanguineus,Ceanothus,Rhamnaceae,PY_PD,not specified,"Brief 80-90C water treatment, soak, ~90 d cold",90,0,TRUE
-36,Tilia americana,Tilia,Malvaceae,PY_PD,not specified,"Scarify, ~90 d cold moist",90,0,TRUE
-37,Tilia cordata,Tilia,Malvaceae,PY_PD,variable (PY+PD or PD),"Coat treatment, warm strat, prolonged cold strat",120,60,TRUE
-38,Geranium carolinianum,Geranium,Geraniaceae,PY_PD,shallow nondeep PD,Short dry after-ripening removes PD; break PY by scarification/heat,14,0,TRUE
-39,Rhus aromatica,Rhus,Anacardiaceae,PY_PD,nondeep PD,"Scarify, ~1-12 wk cold, often ~30-90 d operationally",60,0,TRUE
-40,Lupinus arbustus,Lupinus,Fabaceae,PY_PD,not specified,Mechanical/pneumatic scarification; physiological component needs lot-specific treatment,30,0,TRUE
+id,taxon,genus,family,dormancy_class,dormancy_level,treatment,chill_days_req,warm_days_req,needs_scarification,collection_site
+1,Acer saccharum,Acer,Sapindaceae,PD,not specified,"72 d cold moist, germinate ~5C",72,0,FALSE,"Ottawa Valley ON, mixed hardwood forest, 150m"
+2,Acer glabrum,Acer,Sapindaceae,PD,not specified,60-120 d cold moist (literature); 180 d may reflect population variability,120,0,FALSE,"Revelstoke BC, subalpine forest edge, 1200m"
+3,Acer pennsylvanicum,Acer,Sapindaceae,PD,not specified,"90-180 d cold moist, germinate ~5C",135,0,FALSE,"Algonquin Park ON, northern hardwood understory, 380m"
+4,Asclepias tuberosa,Asclepias,Apocynaceae,PD,not specified,"~60 d cold moist, then 18-21C",60,0,FALSE,"Tallgrass Prairie Preserve MB, dry sandy meadow, 290m"
+5,Asclepias viridiflora,Asclepias,Apocynaceae,PD,not specified,"~30 d cold moist, then 18-21C",30,0,FALSE,"Grasslands NP SK, mixed-grass prairie, 750m"
+6,Helianthus maximiliani,Helianthus,Asteraceae,PD,not specified,"~56 d cold moist, then ~30/15C alternating",56,0,FALSE,"Riding Mountain MB, tallgrass prairie remnant, 460m"
+7,Helianthus petiolaris,Helianthus,Asteraceae,PD,not specified,"~42 d cold moist, then ~21C",42,0,FALSE,"Great Sand Hills SK, sandy disturbed ground, 680m"
+8,Liatris ligulistylis,Liatris,Asteraceae,PD,not specified,"60-90 d cold moist (literature), then 18-21C",90,0,FALSE,"Minnedosa MB, moist prairie-meadow edge, 520m"
+9,Aquilegia flavescens,Aquilegia,Ranunculaceae,MPD,nondeep simple,1000 ppm GA3 + 60 d cold (operational protocol); warm for embryo then cold for PD release,60,60,FALSE,"Manning Park BC, subalpine meadow, 1850m"
+10,Enemion biternatum,Enemion,Ranunculaceae,MPD,nondeep simple,"Moist, ~15/6-20/10C; embryo grows + PD release at alternating temps",30,45,FALSE,"Niagara Escarpment ON, mesic deciduous ravine, 220m"
+11,Apium graveolens,Apium,Apiaceae,MD,not specified,Moist germination; allow embryo enlargement; avoid excessive heat,0,30,FALSE,"Fraser Delta BC, coastal marshland edge, 2m"
+12,Daucus carota,Daucus,Apiaceae,MD,not specified,Moist moderate temperatures; embryo growth precedes radicle emergence,0,30,FALSE,"Comox Valley BC, roadside meadow, 45m"
+13,Pastinaca sativa,Pastinaca,Apiaceae,MPD,nondeep simple (variable),Test untreated lot first; embryo development + physiological release; lot-variable,30,45,FALSE,"Kamloops BC, abandoned farmland margin, 350m"
+14,Pulsatilla vernalis,Pulsatilla,Ranunculaceae,MPD,nondeep simple,"Warm for embryo growth, cold strat breaks PD; fresh moist sowing works when PD is shallow",30,30,FALSE,"Mt. Revelstoke BC, alpine fellfield, 2100m"
+15,Aquilegia buergeriana,Aquilegia,Ranunculaceae,MPD,nondeep simple,Fresh moist incubation; PD component very shallow; embryo + physiological release overlap at warm,30,30,FALSE,"Nikko JP, montane forest clearing, 1400m"
+16,Pulsatilla tonkangensis,Pulsatilla,Ranunculaceae,MPD,nondeep simple,Fresh moist incubation; genus-level MPD; PD component shallow; species data limited,30,30,FALSE,"Changbai Mountains CN, subalpine grassland, 1900m"
+17,Trillium grandiflorum,Trillium,Melanthiaceae,MPD,deep simple double,Sequential seasonal warm/cold cycles; ~2 winters + 1 summer before emergence,120,90,FALSE,"Bruce Peninsula ON, beech-maple forest floor, 210m"
+18,Asarum canadense,Asarum,Aristolochiaceae,MPD,deep-simple epicotyl,"Warm summer, radicle emergence, cold winter, shoot emergence",90,90,FALSE,"Gatineau Hills QC, rich deciduous forest floor, 300m"
+19,Jeffersonia diphylla,Jeffersonia,Berberidaceae,MPD,deep simple,"Warm moderate autumn for embryo growth, cold stratification",90,60,FALSE,"Niagara Gorge ON, calcareous woodland, 180m"
+20,Delphinium tricorne,Delphinium,Ranunculaceae,MPD,deep complex,~10-12 wk cold near 5C; embryo grows during cold,75,0,FALSE,"Bluegrass Region KY, open limestone woodland, 280m"
+21,Erythronium americanum,Erythronium,Liliaceae,MPD,nondeep complex,"Warm strat, cold strat, cool germination",90,60,FALSE,"Rideau River ON, floodplain forest, 80m"
+22,Osmorhiza claytonii,Osmorhiza,Apiaceae,MPD,nondeep complex,"~2-12 wk warm, prolonged cold; experimental max ~24 wk cold",120,60,FALSE,"Frontenac Arch ON, mixed deciduous forest, 160m"
+23,Lomatium dissectum,Lomatium,Apiaceae,MPD,deep complex,Prolonged cold ~3-6C; embryo grows during cold; GA3 does not replace it,120,0,FALSE,"Kamloops grasslands BC, south-facing rocky slope, 650m"
+24,Paeonia ostii,Paeonia,Paeoniaceae,MPD,deep simple epicotyl,"Warm, radicle emergence, cold, shoot emergence",90,90,FALSE,"Luoyang CN, cultivated hillside temple garden, 400m"
+25,Baptisia australis,Baptisia,Fabaceae,PY,not specified,"Scarify, germinate ~25/10C",0,0,TRUE,"Tallgrass Prairie IL, open savanna, 200m"
+26,Lupinus polyphyllus,Lupinus,Fabaceae,PY,expression varies among seeds,"Mechanical scarification, imbibe, sow",0,0,TRUE,"Chilliwack River Valley BC, moist roadside clearing, 250m"
+27,Lupinus sericeus,Lupinus,Fabaceae,PY,not specified,Mechanical/acid or controlled hot-water scarification then sow,0,0,TRUE,"Okanagan BC, bunchgrass-sagebrush slope, 550m"
+28,Amorpha fruticosa,Amorpha,Fabaceae,PY,not specified,"Scarify hard-seed fraction, warm germination",0,0,TRUE,"Red River MB, riparian floodplain, 230m"
+29,Iliamna rivularis,Iliamna,Malvaceae,PY_PD,nondeep PD,Scarify then 30-60 d cold moist; cold consistently improves PNW populations,45,0,TRUE,"Kootenay River BC, streamside gravel bar, 780m"
+30,Sphaeralcea munroana,Sphaeralcea,Malvaceae,PY,not specified,Mechanical or boiling-water scarification; no cold requirement demonstrated,0,0,TRUE,"Osoyoos BC, arid sagebrush steppe, 300m"
+31,Gleditsia triacanthos,Gleditsia,Fabaceae,PY,not specified,"Nick/mechanical or acid scarification, warm germination",0,0,TRUE,"Point Pelee ON, Carolinian floodplain forest, 180m"
+32,Gymnocladus dioicus,Gymnocladus,Fabaceae,PY,not specified,"Mechanical/acid/hot-water scarification, imbibe, sow",0,0,TRUE,"Norfolk County ON, Carolinian bottomland, 200m"
+33,Cercis canadensis,Cercis,Fabaceae,PY_PD,not specified,"Scarify, 35-56 d cold moist, ~21C",45,0,TRUE,"Prince Edward County ON, limestone woodland edge, 120m"
+34,Ceanothus velutinus,Ceanothus,Rhamnaceae,PY_PD,not specified,"Hot water/acid scarify, 60-90 d cold moist",75,0,TRUE,"Stein Valley BC, post-fire regeneration slope, 900m"
+35,Ceanothus sanguineus,Ceanothus,Rhamnaceae,PY_PD,not specified,"Brief 80-90C water treatment, soak, ~90 d cold",90,0,TRUE,"Kettle Valley BC, burned forest opening, 1100m"
+36,Tilia americana,Tilia,Malvaceae,PY_PD,not specified,"Scarify, ~90 d cold moist",90,0,TRUE,"Dundas Valley ON, mesic ravine slope, 240m"
+37,Tilia cordata,Tilia,Malvaceae,PY_PD,variable (PY+PD or PD),"Coat treatment, warm strat, prolonged cold strat",120,60,TRUE,"Bialowieza PL, temperate mixed forest, 170m"
+38,Geranium carolinianum,Geranium,Geraniaceae,PY_PD,shallow nondeep PD,Short dry after-ripening removes PD; break PY by scarification/heat,14,0,TRUE,"Victoria BC, rocky Garry Oak meadow, 30m"
+39,Rhus aromatica,Rhus,Anacardiaceae,PY_PD,nondeep PD,"Scarify, ~1-12 wk cold, often ~30-90 d operationally",60,0,TRUE,"Awenda PP ON, dry rocky ridge, 200m"
+40,Lupinus arbustus,Lupinus,Fabaceae,PY_PD,not specified,Mechanical/pneumatic scarification; physiological component needs lot-specific treatment,30,0,TRUE,"Merritt BC, open ponderosa pine grassland, 700m"
