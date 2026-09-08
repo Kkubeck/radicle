@@ -222,12 +222,8 @@ format: html
 
 <!-- PACKETS STATION -->
 <div class="station-panel active" id="station-packets">
-  <div class="signal-label" style="margin-bottom: 0.5rem;">Recovered Biobank Packets</div>
-  <div id="packetList">Loading...</div>
-  <div style="margin-top: 0.8rem;">
-    <button class="action-btn" onclick="requestNewPackets()">Request New Packets (3)</button>
-    <span id="packetNote" style="color: var(--radicle-dim); font-size: 0.8rem; margin-left: 0.5rem;"></span>
-  </div>
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Checked-Out Seed Packets</div>
+  <div id="packetList">No packets checked out yet. Visit the <strong>Seed Locker</strong> on My Bench to select seed lots.</div>
 </div>
 
 <!-- EXAMINE STATION -->
@@ -364,11 +360,6 @@ format: html
 
   function initGame() {
     var state = RadicleGame.load();
-    // Assign all taxa as packets at game start if none exist yet
-    if (Object.keys(state.packets).length === 0 && taxaData) {
-      RadicleGame.assignPackets(state, taxaData, taxaData.length);
-      RadicleGame.save(state);
-    }
     renderPackets();
     renderPots();
     renderStatus();
@@ -523,22 +514,6 @@ format: html
     renderPackets();
   };
 
-  window.requestNewPackets = function() {
-    if (!taxaData) return;
-    var state = RadicleGame.load();
-    var remaining = 40 - state.assigned_taxa.length;
-    var note = document.getElementById('packetNote');
-    if (remaining <= 0) {
-      if (note) note.textContent = 'All 40 taxa assigned. No more packets available.';
-      return;
-    }
-    var count = Math.min(3, remaining);
-    var newIds = RadicleGame.assignPackets(state, taxaData, count);
-    RadicleGame.save(state);
-    selectedPacketId = newIds[0] || selectedPacketId;
-    renderPackets();
-    if (note) note.textContent = count + ' new packet' + (count > 1 ? 's' : '') + ' recovered from biobank.';
-  };
 
   window.runExam = function() {
     if (!selectedPacketId) { setResult('examResult', 'No packet selected.'); return; }

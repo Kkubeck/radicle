@@ -546,25 +546,89 @@ format: html
     container.innerHTML = html;
   }
 
+  var allTaxa = null;
+
+  function loadTaxa() {
+    if (allTaxa) return Promise.resolve(allTaxa);
+    return fetch('data/taxa.csv').then(function(r) { return r.text(); }).then(function(csv) {
+      allTaxa = RadicleGame.parseCSV(csv);
+      return allTaxa;
+    });
+  }
+
   function updateBiobank() {
-    var state = getState();
     var container = document.getElementById('biobankContent');
     if (!container) return;
-    if (!state.packets || state.packets.length === 0) {
-      container.innerHTML = 'Seed locker is empty.<br><br><a href="play.html" style="color: var(--radicle-green);">Go to Propagation Bay to receive seed packets &gt;&gt;</a>';
+    if (!window.RadicleGame) {
+      container.innerHTML = '<span style="color:#ff3333;">Game engine not loaded.</span>';
       return;
     }
-    var html = '<div class="signal-label" style="margin-bottom: 0.5rem;">Assigned Packets</div>';
-    for (var i = 0; i < state.packets.length; i++) {
-      var p = state.packets[i];
-      html += '<div style="margin-bottom: 0.3rem; padding: 4px 0; border-bottom: 1px solid #222;">';
-      html += '<span style="color: var(--radicle-amber);">' + (p.id || 'PKT-?') + '</span>';
-      html += ' | Seeds: ' + (p.remaining || 0) + '/' + (p.total || 0);
-      html += ' | Sorted: ' + (p.sorted ? 'YES' : 'NO');
-      html += '</div>';
-    }
-    container.innerHTML = html;
+    loadTaxa().then(function(taxa) {
+      var state = RadicleGame.load();
+      var assigned = state.assigned_taxa || [];
+      var checkedOut = [];
+      var available = [];
+      for (var i = 0; i < taxa.length; i++) {
+        if (assigned.indexOf(taxa[i].id) !== -1) {
+          var pkt = null;
+          var pids = Object.keys(state.packets);
+          for (var j = 0; j < pids.length; j++) {
+            if (state.packets[pids[j]].taxon_id === taxa[i].id) { pkt = state.packets[pids[j]]; break; }
+          }
+          checkedOut.push({ taxon: taxa[i], packet: pkt });
+        } else {
+          available.push(taxa[i]);
+        }
+      }
+      var html = '';
+      html += '<div class="signal-label" style="margin-bottom: 0.3rem;">Available Seed Lots (' + available.length + ' of 40)</div>';
+      if (available.length === 0) {
+        html += '<div style="color: var(--radicle-dim); margin-bottom: 0.8rem;">All seed lots checked out.</div>';
+      } else {
+        html += '<div style="max-height: 250px; overflow-y: auto; margin-bottom: 0.8rem;">';
+        for (var i = 0; i < available.length; i++) {
+          var t = available[i];
+          html += '<div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #222;">';
+          html += '<span style="font-size: 0.85rem;"><em>' + t.taxon + '</em> <span style="color: var(--radicle-dim);">(' + t.family + ')</span></span>';
+          html += '<button class="action-btn" style="font-size: 0.7rem; padding: 2px 10px;" onclick="checkoutSeed(' + t.id + ')">Check Out</button>';
+          html += '</div>';
+        }
+        html += '</div>';
+      }
+      if (checkedOut.length > 0) {
+        html += '<div class="signal-label" style="margin-bottom: 0.3rem;">Checked Out (' + checkedOut.length + ')</div>';
+        html += '<div style="max-height: 200px; overflow-y: auto;">';
+        for (var i = 0; i < checkedOut.length; i++) {
+          var c = checkedOut[i];
+          var p = c.packet;
+          html += '<div style="padding: 4px 0; border-bottom: 1px solid #222; font-size: 0.85rem;">';
+          html += '<span style="color: var(--radicle-amber);">' + (p ? p.id : '?') + '</span>';
+          html += ' <em>' + c.taxon.taxon + '</em>';
+          if (p) html += ' | Seeds: ' + p.seed_remaining + '/' + p.total_seed;
+          html += '</div>';
+        }
+        html += '</div>';
+      }
+      container.innerHTML = html;
+    }).catch(function() {
+      container.innerHTML = '<span style="color:#ff3333;">Could not load taxa.csv</span>';
+    });
   }
+
+  window.checkoutSeed = function(taxonId) {
+    if (!allTaxa || !window.RadicleGame) return;
+    var taxon = null;
+    for (var i = 0; i < allTaxa.length; i++) {
+      if (allTaxa[i].id === taxonId) { taxon = allTaxa[i]; break; }
+    }
+    if (!taxon) return;
+    var state = RadicleGame.load();
+    var result = RadicleGame.checkoutPacket(state, taxon);
+    if (result.success) {
+      RadicleGame.save(state);
+      updateBiobank();
+    }
+  };
 
   function updateBench() {
     var state = getState();
@@ -614,7 +678,7 @@ format: html
     activePanel = id;
 
     // Mark hotspot active
-    var hsMap = { calendar: 'hs-calendar', notebook: 'hs-notebook', microscope: 'hs-microscope', biobank: 'hs-biobank', bench: 'hs-bench', propbay: 'hs-propbay' };
+    var hsMap = { calendar: 'hs-calendar', notebook: 'hs-notebook', terminal: 'hs-terminal', microscope: 'hs-microscope', biobank: 'hs-biobank', bench: 'hs-bench', propbay: 'hs-propbay' };
     var hsEl = document.getElementById(hsMap[id]);
     if (hsEl) hsEl.classList.add('active');
     // Refresh panel content

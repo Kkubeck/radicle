@@ -817,6 +817,38 @@
     return result;
   }
 
+  function checkoutPacket(state, taxon) {
+    if (state.assigned_taxa.indexOf(taxon.id) !== -1) {
+      return { success: false, msg: 'Already checked out.' };
+    }
+    var seedCount = 30 + Math.floor(Math.random() * 71);
+    var pktNum = Object.keys(state.packets).length + 1;
+    var pktId = 'PKT-' + String(pktNum).padStart(3, '0');
+    state.packets[pktId] = {
+      id: pktId,
+      taxon_id: taxon.id,
+      taxon: taxon.taxon,
+      genus: taxon.genus,
+      family: taxon.family,
+      dormancy_class: taxon.dormancy_class,
+      dormancy_level: taxon.dormancy_level || 'not specified',
+      treatment: taxon.treatment,
+      chill_days_req: parseInt(taxon.chill_days_req) || 0,
+      warm_days_req: parseInt(taxon.warm_days_req) || 0,
+      needs_scarification: String(taxon.needs_scarification) === 'TRUE',
+      total_seed: seedCount,
+      seed_remaining: seedCount,
+      sorted: false,
+      viable_pct: 0.6 + Math.random() * 0.35,
+      scarified_count: 0,
+      morphology: generateMorphology(taxon.dormancy_class, taxon.family),
+      identified: false
+    };
+    state.assigned_taxa.push(taxon.id);
+    state.log.push({ day: state.day, text: 'Checked out from Seed Locker: ' + pktId + ' (' + taxon.taxon + ')' });
+    return { success: true, packetId: pktId, seedCount: seedCount };
+  }
+
   // --- Utility ---
   function shuffle(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
@@ -846,6 +878,7 @@
     parseCSV: parseCSV,
     DORMANCY: DORMANCY,
     MONTHLY_PROFILES: MONTHLY_PROFILES,
+    checkoutPacket: checkoutPacket,
     syncBench: syncBench
   };
 })();
