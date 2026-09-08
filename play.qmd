@@ -316,12 +316,15 @@ format: html
 <!-- ACTIVE POTS STATION -->
 <div class="station-panel" id="station-pots">
   <div class="signal-label" style="margin-bottom: 0.5rem;">Active Pots -- Monitoring</div>
-  <div class="ctrl-row" style="margin-bottom: 0.8rem;">
+  <div id="waterControls" class="ctrl-row" style="margin-bottom: 0.8rem;">
     <div class="ctrl-group">
       <label>Water Amount (<span id="waterAmtVal">10</span>%)</label>
       <input type="range" id="waterAmount" min="0" max="30" value="10" oninput="document.getElementById('waterAmtVal').textContent=this.value">
     </div>
     <button class="action-btn" onclick="waterAllPots()">Water All Pots</button>
+  </div>
+  <div id="waterModeNotice" style="display:none; color: var(--radicle-dim); font-size: 0.85rem; margin-bottom: 0.8rem;">
+    Simplified watering active -- moisture held at 55%. Toggle in Bench &gt; Calendar &gt; Settings.
   </div>
   <div id="potList">No active pots. Sow seeds to begin monitoring.</div>
 </div>
@@ -392,6 +395,7 @@ format: html
     var html = '';
     pktIds.forEach(function(id) {
       var pkt = state.packets[id];
+      if (pkt.seed_remaining <= 0) return;
       var sel = id === selectedPacketId;
       html += '<div class="packet-card' + (sel ? ' selected' : '') + '" onclick="selectPacket(\'' + id + '\')">';
       html += '<span class="pkt-id">' + pkt.id + '</span>';
@@ -425,7 +429,7 @@ format: html
 
   function updateTabBadges(state) {
     var potCount = Object.keys(state.pots).length;
-    var pktCount = Object.keys(state.packets).length;
+    var pktCount = Object.keys(state.packets).filter(function(id) { return state.packets[id].seed_remaining > 0; }).length;
     document.querySelectorAll('.station-tab').forEach(function(tab) {
       var oldBadge = tab.querySelector('.tab-badge');
       if (oldBadge) oldBadge.remove();
@@ -441,6 +445,11 @@ format: html
   // --- Pot rendering ---
   function renderPots() {
     var state = RadicleGame.load();
+    var simplified = state.settings && state.settings.simplified_watering;
+    var waterCtrl = document.getElementById('waterControls');
+    var waterNotice = document.getElementById('waterModeNotice');
+    if (waterCtrl) waterCtrl.style.display = simplified ? 'none' : '';
+    if (waterNotice) waterNotice.style.display = simplified ? '' : 'none';
     var container = document.getElementById('potList');
     var potIds = Object.keys(state.pots);
     if (potIds.length === 0) {

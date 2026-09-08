@@ -239,6 +239,15 @@
     return { fridge: 2, warm_bench: 4, biodome: 5, outside: 7 }[compartment] || 4;
   }
 
+  function dayToMonth(day) {
+    var cumulative = 0;
+    for (var m = 0; m < 12; m++) {
+      cumulative += DAYS_IN_MONTH[m];
+      if (day <= cumulative) return m;
+    }
+    return 11;
+  }
+
   // --- State management ---
   function loadGame() {
     try {
@@ -259,6 +268,7 @@
       pots: {},
       assigned_taxa: [],
       pot_counter: 0,
+      settings: { simplified_watering: true },
       score: { germinations: 0, seed_used: 0, seed_wasted: 0, genus_correct: 0 },
       log: [{ day: 1, text: 'Terminal activated. Dewey rebooting...' }]
     };
@@ -301,7 +311,7 @@
 
     for (var i = 0; i < picked.length; i++) {
       var t = picked[i];
-      var seedCount = 15 + Math.floor(Math.random() * 26);
+      var seedCount = 30 + Math.floor(Math.random() * 71);
       var pktNum = Object.keys(state.packets).length + 1;
       var pktId = 'PKT-' + String(pktNum).padStart(3, '0');
 
@@ -510,6 +520,9 @@
     var pot = state.pots[potId];
     if (!pot) return { success: false, msg: 'Unknown pot.' };
     if (pot.status === 'failed') return { success: false, msg: pot.id + ' has failed. Nothing to water.' };
+    if (state.settings && state.settings.simplified_watering) {
+      return { success: true, msg: 'Simplified watering active. Moisture held at 55%.' };
+    }
 
     var before = pot.moisture;
     pot.moisture = Math.min(100, pot.moisture + amount);
@@ -526,7 +539,7 @@
 
   // --- Germination engine (per-pot, per-day) ---
   // weatherSeed: state.weather_seed (per-game constant for deterministic weather)
-  function checkGermination(pot, day, weatherSeed) {
+  function checkGermination(pot, day, weatherSeed, state) {
     if (pot.status === 'failed' || pot.status === 'complete') return;
 
     var env = getEnvironment(pot.compartment, day, weatherSeed || 0);
@@ -581,22 +594,49 @@
     // --- Moisture integral (exponential moving average, weight 0.1) ---
     pot.moisture_integral = pot.moisture_integral * 0.9 + pot.moisture * 0.1;
 
-    // --- Moisture decay ---
-    pot.moisture = Math.max(0, pot.moisture - getMoistureDecay(pot.compartment));
+    // --- Simplified watering: hold moisture at 55%, skip decay and stress ---
+    var alive;
+    var simplified = state && state.settings && state.settings.simplified_watering;
+    if (simplified) {
+      pot.moisture = 55;
+    } else {
+      // --- Moisture decay ---
+      pot.moisture = Math.max(0, pot.moisture - getMoistureDecay(pot.compartment));
 
-    // --- Moisture stress: seed death ---
-    var alive = pot.alive_count - pot.germinated_count - pot.dead_count;
+      // --- Moisture stress: seed death ---
+      alive = pot.alive_count - pot.germinated_count - pot.dead_count;
+      if (alive <= 0) { pot.status = 'failed'; return; }
+
+      if (pot.moisture < 10 || pot.moisture > 92) {
+        var deathChance = 0.08;
+        for (var d = 0; d < alive; d++) {
+          if (Math.random() < deathChance) { pot.dead_count++; }
+        }
+      } else if (pot.moisture < 20 || pot.moisture > 85) {
+        var deathChance2 = 0.03;
+        for (var d2 = 0; d2 < alive; d2++) {
+          if (Math.random() < deathChance2) { pot.dead_count++; }
+        }
+      }
+    }
+
+    alive = pot.alive_count - pot.germinated_count - pot.dead_count;
     if (alive <= 0) { pot.status = 'failed'; return; }
 
-    if (pot.moisture < 10 || pot.moisture > 92) {
-      var deathChance = 0.08;
-      for (var d = 0; d < alive; d++) {
-        if (Math.random() < deathChance) { pot.dead_count++; }
-      }
-    } else if (pot.moisture < 20 || pot.moisture > 85) {
-      var deathChance2 = 0.03;
-      for (var d2 = 0; d2 < alive; d2++) {
-        if (Math.random() < deathChance2) { pot.dead_count++; }
+    // --- Monthly degradation (stochastic viability loss, 1-3% per month per pot) ---
+    if (pot.last_degradation_month === undefined) pot.last_degradation_month = -1;
+    var currentMonth = dayToMonth(day);
+    if (currentMonth !== pot.last_degradation_month) {
+      pot.last_degradation_month = currentMonth;
+      if (alive > 0) {
+        var lossPct = 0.01 + Math.random() * 0.02;
+        var lostSeeds = Math.round(alive * lossPct);
+        if (lostSeeds > 0) {
+          pot.dead_count += lostSeeds;
+          if (lostSeeds > 1 && state) {
+            state.log.push({ day: day, text: pot.id + ': Monthly degradation: ' + lostSeeds + ' seeds lost to entropy.' });
+          }
+        }
       }
     }
 
@@ -673,7 +713,7 @@
         var pot = state.pots[potIds[i]];
         var prevGerm = pot.germinated_count;
         var prevStatus = pot.status;
-        checkGermination(pot, state.day, state.weather_seed);
+        checkGermination(pot, state.day, state.weather_seed, state);
         pot.day_last_checked = state.day;
 
         if (pot.germinated_count > prevGerm) {

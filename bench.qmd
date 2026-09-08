@@ -314,6 +314,13 @@ format: html
       <div class="day-display" id="calendarDay">1</div>
       <div style="color: var(--radicle-dim); font-size: 0.8rem;" id="calendarDate">Jan 1</div>
       <button class="advance-btn" onclick="advanceDay()">Advance Day &gt;&gt;</button>
+      <div style="margin-top: 0.8rem;">
+        <div class="signal-label" style="font-size: 0.65rem; margin-bottom: 0.3rem;">Settings</div>
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="checkbox" id="simplifiedWateringToggle" onchange="toggleSimplifiedWatering(this.checked)">
+          <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Simplified Watering (moisture fixed at 55%)</span>
+        </label>
+      </div>
     </div>
     <div>
       <div class="signal-label" style="margin-bottom: 0.3rem;">Season</div>
@@ -493,6 +500,11 @@ format: html
     if (el) el.textContent = SEASONS[info.month + 1] || 'Winter';
     el = document.getElementById('yearProgress');
     if (el) el.style.width = ((state.day / 365) * 100) + '%';
+    var toggle = document.getElementById('simplifiedWateringToggle');
+    if (toggle && window.RadicleGame) {
+      var gs = RadicleGame.load();
+      toggle.checked = !gs.settings || gs.settings.simplified_watering !== false;
+    }
   }
 
   function updateNotebook() {
@@ -630,6 +642,14 @@ format: html
       updateCalendar();
       updateNotebook();
     }
+  };
+
+  window.toggleSimplifiedWatering = function(checked) {
+    if (!window.RadicleGame) return;
+    var state = RadicleGame.load();
+    if (!state.settings) state.settings = {};
+    state.settings.simplified_watering = checked;
+    RadicleGame.save(state);
   };
 
   window.fastForward = function() {
