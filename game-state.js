@@ -10,45 +10,45 @@
       label: 'Physiological Dormancy',
       germ_prob: 0.08,
       germ_min_temp: 3,
-      exam_external: 'Coat soft, smooth, absorbs moisture readily. Embryo appears developed.',
-      exam_water: 'Seeds imbibe within hours. Coat is fully permeable. No swelling delay.',
-      exam_cross: 'Embryo FULLY DEVELOPED. Cotyledons fill seed cavity. Something internal is blocking germination.',
+      exam_external: 'Coat soft, smooth, uniformly coloured. Surface yields slightly under fingernail pressure. Hilum clearly visible. Seed weight moderate for size.',
+      exam_water: 'Seeds sink and begin to swell within a few hours. Surface becomes slightly tacky. Seed weight noticeably increases after 24h soak.',
+      exam_cross: 'Embryo fully formed. Cotyledons fill the seed cavity completely. Internal tissue appears intact and well-differentiated. Endosperm minimal or absent.',
       hint: 'Cold stratification may release internal inhibition.'
     },
     MD: {
       label: 'Morphological Dormancy',
       germ_prob: 0.10,
       germ_min_temp: 10,
-      exam_external: 'Coat relatively soft. Seed feels light for its size. Permeable.',
-      exam_water: 'Seeds imbibe normally. No coat barrier detected.',
-      exam_cross: 'Embryo UNDERDEVELOPED. Small, does not fill seed cavity. Needs time to mature.',
+      exam_external: 'Coat papery, thin. Seed feels unusually light for its size. Surface dull, matte finish. Hilum visible.',
+      exam_water: 'Seeds absorb water steadily over 24h. Noticeable swelling. No unusual surface changes observed.',
+      exam_cross: 'Embryo small and poorly differentiated. Cotyledons rudimentary, not filling seed cavity. Large endosperm mass surrounds the embryo.',
       hint: 'Warm moist conditions allow embryo growth. Patience.'
     },
     MPD: {
       label: 'Morphophysiological Dormancy',
       germ_prob: 0.05,
       germ_min_temp: 10,
-      exam_external: 'Coat permeable. Seed feels dormant. No obvious physical barrier.',
-      exam_water: 'Seeds imbibe but show no signs of metabolic activity.',
-      exam_cross: 'Embryo underdeveloped AND appears physiologically inhibited. Double barrier.',
+      exam_external: 'Coat soft, papery texture. Seed feels relatively light for its size. Surface lacks any glossy sheen. No surface cracking or damage visible.',
+      exam_water: 'Seeds take up water gradually. Mild swelling observed after 24h. No dramatic surface changes.',
+      exam_cross: 'Embryo small, undifferentiated. Cotyledons rudimentary, not filling seed cavity. Substantial endosperm surrounds the embryo.',
       hint: 'Complex dormancy. May require sequential warm then cold treatment.'
     },
     PY: {
       label: 'Physical Dormancy',
       germ_prob: 0.12,
       germ_min_temp: 10,
-      exam_external: 'Coat HARD, smooth, glossy. Resists fingernail pressure. Impenetrable.',
-      exam_water: 'Seeds do NOT imbibe. Float. No swelling after 24 hours. Coat is water-impermeable.',
-      exam_cross: 'Embryo fully developed, ready to germinate. The barrier is entirely the seed coat.',
+      exam_external: 'Coat very hard, smooth, glossy. Resists fingernail pressure firmly. Uniform surface with no obvious entry points. Hilum may be recessed.',
+      exam_water: 'Seeds remain at surface, floating. No visible swelling after 24h. Surface appearance and weight unchanged.',
+      exam_cross: 'Embryo well-formed. Cotyledons fill the seed cavity. Internal tissues appear mature and intact. Endosperm minimal or absent.',
       hint: 'Physical barrier must be breached. Scarification required.'
     },
     PY_PD: {
       label: 'Combinational Dormancy (PY+PD)',
       germ_prob: 0.08,
       germ_min_temp: 10,
-      exam_external: 'Coat hard and impermeable, similar to PY. May also have internal inhibition.',
-      exam_water: 'Seeds do not imbibe. Coat impermeable. Same as PY.',
-      exam_cross: 'Embryo developed but may have internal inhibition alongside coat barrier.',
+      exam_external: 'Coat hard, smooth, glossy. Resists scratching and fingernail pressure. Solid weight for its size. Hilum recessed or plugged.',
+      exam_water: 'Seeds remain at surface with no swelling after 24h. Coat and surface appearance unchanged.',
+      exam_cross: 'Embryo fully formed. Cotyledons well-developed, filling the seed cavity. Internal tissues appear mature. Endosperm minimal.',
       hint: 'Both physical and physiological barriers present. Scarify first, then stratify.'
     }
   };
@@ -380,15 +380,13 @@
       };
     }
     if (examType === 'water_test') {
-      if (pkt.seed_remaining < 2) return { success: false, msg: 'Need at least 2 seeds for water test.' };
-      pkt.seed_remaining -= 2;
-      state.score.seed_used += 2;
-      state.log.push({ day: state.day, text: pkt.id + ': water test consumed 2 seeds.' });
+      advanceDay(state, 1);
+      state.log.push({ day: state.day, text: pkt.id + ': water immersion test complete. Seeds soaked 24h (non-destructive). 1 day elapsed.' });
       return {
-        success: true, cost: 2,
+        success: true, cost: '1 day',
         msg: '=== WATER IMMERSION TEST (24h) ===\n\n' +
           dc.exam_water + '\n\n' +
-          dc.hint + '\n\nCost: 2 seeds consumed'
+          dc.hint + '\n\nCost: 1 day elapsed (seeds returned to packet)'
       };
     }
     if (examType === 'cross_section') {
