@@ -216,6 +216,7 @@ format: html
   <div class="station-tab" data-station="scarify">Scarify</div>
   <div class="station-tab" data-station="sow">Sow</div>
   <div class="station-tab" data-station="pots">Active Pots</div>
+  <div class="station-tab" data-station="identify">Identify</div>
   <div class="station-tab" data-station="status">Status</div>
 </div>
 
@@ -328,6 +329,26 @@ format: html
   <div id="potList">No active pots. Sow seeds to begin monitoring.</div>
 </div>
 
+<!-- IDENTIFY STATION -->
+<div class="station-panel" id="station-identify">
+  <div class="signal-label" style="margin-bottom: 0.5rem;">Specimen Identification</div>
+  <div id="identPacketInfo" style="margin-bottom: 0.5rem; color: var(--radicle-dim); font-size: 0.85rem;">Select a packet from the Packets tab first.</div>
+  <div style="color: var(--radicle-dim); font-size: 0.8rem; margin-bottom: 0.8rem;">
+    Ship's records are corrupted at species level. Submit a genus determination based on your morphology
+    observations, collection provenance, and germination response. You get <span style="color: var(--radicle-amber);">one attempt per packet</span>.
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-group">
+      <label>Genus determination</label>
+      <input type="text" id="identGuess" list="genusList" placeholder="e.g. Ceanothus" autocomplete="off"
+             style="background: var(--radicle-dark, #0a0a0a); color: var(--radicle-green, #33ff33); border: 1px solid var(--radicle-dim, #555); padding: 0.3rem 0.5rem; font-family: 'Courier New', monospace; font-size: 0.9rem; min-width: 14rem;">
+      <datalist id="genusList"></datalist>
+    </div>
+    <button class="action-btn" onclick="runIdentify()">Submit Determination</button>
+  </div>
+  <div class="result-box" id="identResult">Select a packet, enter a genus, and submit.</div>
+</div>
+
 <!-- STATUS STATION -->
 <div class="station-panel" id="station-status">
   <div class="signal-label" style="margin-bottom: 0.5rem;">Mission Status</div>
@@ -374,6 +395,7 @@ format: html
       if (panel) panel.classList.add('active');
       if (tab.dataset.station === 'pots') renderPots();
       if (tab.dataset.station === 'status') renderStatus();
+      if (tab.dataset.station === 'identify') renderIdentify();
     });
   });
 
@@ -479,6 +501,47 @@ format: html
     container.innerHTML = html;
   }
 
+  // --- Identification rendering ---
+  // Populates the genus datalist from taxa.csv and reports whether the
+  // selected packet has already used its single determination attempt.
+  function renderIdentify() {
+    var state = RadicleGame.load();
+    var pkt = selectedPacketId ? state.packets[selectedPacketId] : null;
+    var info = document.getElementById('identPacketInfo');
+    var input = document.getElementById('identGuess');
+    var btn = document.querySelector('#station-identify .action-btn');
+
+    var list = document.getElementById('genusList');
+    if (list && taxaData && list.children.length === 0) {
+      var genera = [];
+      taxaData.forEach(function(t) {
+        if (t.genus && genera.indexOf(t.genus) === -1) genera.push(t.genus);
+      });
+      genera.sort();
+      var opts = '';
+      genera.forEach(function(g) {
+        opts += '<option value="' + g.replace(/"/g, '&quot;') + '"></option>';
+      });
+      list.innerHTML = opts;
+    }
+
+    if (!pkt) {
+      info.textContent = 'Select a packet from the Packets tab first.';
+      if (input) input.disabled = true;
+      if (btn) btn.disabled = true;
+      return;
+    }
+    if (pkt.identified) {
+      info.textContent = pkt.id + ' -- determination already submitted. See the Packets tab for the record.';
+      if (input) input.disabled = true;
+      if (btn) btn.disabled = true;
+      return;
+    }
+    info.textContent = pkt.id + ' | Seeds remaining: ' + pkt.seed_remaining + ' | Awaiting determination';
+    if (input) input.disabled = false;
+    if (btn) btn.disabled = false;
+  }
+
   // --- Status rendering ---
   function renderStatus() {
     var state = RadicleGame.load();
@@ -511,6 +574,7 @@ format: html
   window.selectPacket = function(id) {
     selectedPacketId = id;
     renderPackets();
+    renderIdentify();
   };
 
 
@@ -549,6 +613,22 @@ format: html
     setResult('sowResult', result.msg);
     renderPackets();
     renderPots();
+  };
+
+  window.runIdentify = function() {
+    if (!selectedPacketId) { setResult('identResult', 'No packet selected.'); return; }
+    var input = document.getElementById('identGuess');
+    var guess = (input.value || '').trim();
+    if (!guess) { setResult('identResult', 'Enter a genus determination before submitting.'); return; }
+    var state = RadicleGame.load();
+    var result = RadicleGame.identifySpecimen(state, selectedPacketId, guess);
+    if (!result.success) { setResult('identResult', result.msg); return; }
+    RadicleGame.save(state);
+    setResult('identResult', result.msg);
+    input.value = '';
+    renderIdentify();
+    renderPackets();
+    renderStatus();
   };
 
   window.waterAllPots = function() {
