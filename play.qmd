@@ -384,7 +384,7 @@ format: html
     var container = document.getElementById('packetList');
     var pktIds = Object.keys(state.packets);
     if (pktIds.length === 0) {
-      container.innerHTML = '<div style="color: var(--radicle-dim);">No packets recovered yet. Click below to request from the biobank.</div>';
+      container.innerHTML = '<div style="color: var(--radicle-dim);">No seed packets checked out yet. Visit the <a href="bench.html" style="color: var(--radicle-green);">Seed Locker on My Bench</a> to check out seed lots.</div>';
       return;
     }
     var html = '';
