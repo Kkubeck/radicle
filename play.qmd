@@ -205,6 +205,10 @@ format: html
 <div class="bay-header">
   <div class="signal-label">RSV Thunderbird // Propagation Bay // Crew Botanica Operations</div>
   <div class="signal-value">ACTIVE MISSION</div>
+  <div style="margin-top: 0.5rem; font-size: 0.75rem; font-family: 'Courier New', monospace;">
+    <a href="bench.html" style="color: var(--radicle-amber, #ffb000); text-decoration: none; border: 1px solid var(--radicle-amber, #ffb000); padding: 2px 8px; margin-right: 0.5rem;">&#9660; My Bench (Calendar / Advance Time)</a>
+    <a href="simulate.html" style="color: var(--radicle-green, #33ff33); text-decoration: none; border: 1px solid var(--radicle-green, #33ff33); padding: 2px 8px;">&#9654; Simulation Lab</a>
+  </div>
 </div>
 
 <div class="station-nav" id="stationNav">
@@ -235,7 +239,7 @@ format: html
       <label>Examination Type</label>
       <select id="examType">
         <option value="external">External exam (free)</option>
-        <option value="water_test">Water test (costs 2 seeds)</option>
+        <option value="water_test">Water test (costs 1 day)</option>
         <option value="cross_section">Cross-section (costs 1 seed)</option>
       </select>
     </div>
@@ -360,9 +364,9 @@ format: html
 
   function initGame() {
     var state = RadicleGame.load();
-    // Auto-assign first 3 packets if none exist
+    // Assign all taxa as packets at game start if none exist yet
     if (Object.keys(state.packets).length === 0 && taxaData) {
-      RadicleGame.assignPackets(state, taxaData, 3);
+      RadicleGame.assignPackets(state, taxaData, taxaData.length);
       RadicleGame.save(state);
     }
     renderPackets();
