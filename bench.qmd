@@ -265,10 +265,10 @@ format: html
   </div>
 
   <!-- Computer Terminal (center desk, CRT monitor) -->
-  <div class="hotspot is-link" id="hs-terminal"
+  <div class="hotspot" id="hs-terminal"
        style="left: 43%; top: 38%; width: 11%; height: 26%;"
-       onclick="window.location.href='simulate.html'">
-    <span class="hotspot-label">Simulation Lab</span>
+       onclick="togglePanel('terminal')">
+    <span class="hotspot-label">Computer Terminal</span>
   </div>
 
   <!-- Microscope (center-right on desk) -->
@@ -429,6 +429,27 @@ format: html
     <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
   </div>
   <div id="biobankContent" style="color: var(--radicle-dim);">Loading seed inventory...</div>
+</div>
+
+<!-- Computer Terminal Panel -->
+<div class="lab-panel" id="panel-terminal">
+  <div class="lab-panel-header">
+    <h3>Computer Terminal</h3>
+    <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
+  </div>
+  <div style="color: var(--radicle-dim); font-family: 'Courier New', monospace;">
+    <div style="color: var(--radicle-green); margin-bottom: 0.8rem;">&gt; THUNDERBIRD ANALYSIS SUITE v2.1</div>
+    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+      <a href="telemetry.html" style="display: block; padding: 0.6rem 1rem; border: 1px solid var(--radicle-green); color: var(--radicle-green); text-decoration: none;">
+        &#9656; PROBE TELEMETRY VIEWER<br>
+        <span style="font-size: 0.75rem; color: var(--radicle-dim);">Environmental survey data from automated probe. Temperature, light, humidity across four locations.</span>
+      </a>
+      <a href="simulate.html" style="display: block; padding: 0.6rem 1rem; border: 1px solid var(--radicle-amber, #ffaa00); color: var(--radicle-amber, #ffaa00); text-decoration: none;">
+        &#9656; SIMULATION LAB<br>
+        <span style="font-size: 0.75rem; color: var(--radicle-dim);">Monte Carlo strategy optimizer. Test propagation approaches before committing seed.</span>
+      </a>
+    </div>
+  </div>
 </div>
 
 <!-- Propagation Bench Panel -->
@@ -724,15 +745,5 @@ format: html
 ::: {.signal-label}
 RSV Thunderbird // Propagation Lab // Interactive Bench
 :::
-Click any station in the lab above to interact. Hover to see labels. Quick access:
-
-```{=html}
-<div style="margin-top: 0.6rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-  <button class="advance-btn" onclick="togglePanel('calendar')" style="font-size: 0.75rem; padding: 5px 14px;">&#128197; Calendar (Advance Time)</button>
-  <button class="advance-btn" onclick="togglePanel('biobank')" style="font-size: 0.75rem; padding: 5px 14px; border-color: var(--radicle-dim);">&#128230; Seed Locker</button>
-  <button class="advance-btn" onclick="togglePanel('notebook')" style="font-size: 0.75rem; padding: 5px 14px; border-color: var(--radicle-dim);">&#128218; Lab Notebook</button>
-  <a href="play.html" style="display: inline-block; background: var(--radicle-panel); border: 2px solid var(--radicle-green); color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem; padding: 5px 14px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em;">&#8680; Propagation Bay</a>
-  <a href="simulate.html" style="display: inline-block; background: var(--radicle-panel); border: 2px solid var(--radicle-dim); color: var(--radicle-dim); font-family: 'Courier New', monospace; font-size: 0.75rem; padding: 5px 14px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em;">&#9654; Simulation Lab</a>
-</div>
-```
+Click any station in the lab above to interact. Hover to see labels. **Computer Terminal** and **Ship's Library** link to other pages. All other stations open panels below the image.
 :::
