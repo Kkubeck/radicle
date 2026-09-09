@@ -277,7 +277,10 @@ format: html
   <div class="ctrl-row">
     <div class="ctrl-group">
       <label>Seeds (<span id="sowCountVal">5</span>)</label>
-      <input type="range" id="sowCount" min="1" max="20" value="5" oninput="document.getElementById('sowCountVal').textContent=this.value">
+      <input type="range" id="sowCount" min="1" max="20" value="5" oninput="document.getElementById('sowCountVal').textContent=this.value; updateSowPlan();">
+    </div>
+    <div class="ctrl-group" style="justify-content: flex-end;">
+      <button class="action-btn" id="useTreatedBtn" style="font-size: 0.75rem; padding: 3px 10px; display: none;" onclick="useTreatedCount()">Use treated</button>
     </div>
     <div class="ctrl-group">
       <label>Compartment</label>
@@ -310,6 +313,7 @@ format: html
     </div>
     <button class="action-btn" onclick="runSow()">Sow Seeds</button>
   </div>
+  <div id="sowPlan" style="font-size: 0.8rem; margin: 0.5rem 0 0.6rem; min-height: 1.2em;"></div>
   <div class="result-box" id="sowResult">Configure sowing parameters and click Sow Seeds.</div>
 </div>
 
@@ -446,12 +450,72 @@ format: html
   function updateStationHeaders() {
     var state = RadicleGame.load();
     var pkt = selectedPacketId ? state.packets[selectedPacketId] : null;
-    var info = pkt ? pkt.id + ' | Seeds remaining: ' + pkt.seed_remaining : 'Select a packet from the Packets tab first.';
-    ['examPacketInfo', 'scarPacketInfo', 'sowPacketInfo'].forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = info;
-    });
+    var none = 'Select a packet from the Packets tab first.';
+    var base = pkt ? pkt.id + ' | Seeds remaining: ' + pkt.seed_remaining : none;
+
+    var el = document.getElementById('examPacketInfo');
+    if (el) el.textContent = base;
+
+    // Scarify and Sow both need the treated pool visible: it is the only link
+    // between a treatment and the pot that carries it.
+    var treated = pkt ? (pkt.scarified_count || 0) : 0;
+    var withTreated = pkt ? base + ' | Treated and permeable: ' + treated : none;
+    el = document.getElementById('scarPacketInfo');
+    if (el) el.textContent = withTreated;
+    el = document.getElementById('sowPacketInfo');
+    if (el) el.textContent = withTreated;
+
+    updateSowPlan();
   }
+
+  // Sowing records a pot as treated only when the treated pool covers the whole
+  // sow. Falling short silently produces an untreated pot, which for a
+  // physically dormant lot can never germinate, so say so before they commit.
+  // Exposed: the sow-count slider's inline oninput handler resolves against window.
+  window.updateSowPlan = updateSowPlan;
+  function updateSowPlan() {
+    var el = document.getElementById('sowPlan');
+    var btn = document.getElementById('useTreatedBtn');
+    if (!el) return;
+    var state = RadicleGame.load();
+    var pkt = selectedPacketId ? state.packets[selectedPacketId] : null;
+    if (!pkt) { el.textContent = ''; if (btn) btn.style.display = 'none'; return; }
+
+    var treated = pkt.scarified_count || 0;
+    var countEl = document.getElementById('sowCount');
+    var count = countEl ? parseInt(countEl.value, 10) : 0;
+
+    if (btn) {
+      btn.style.display = treated > 0 ? '' : 'none';
+      btn.textContent = 'Use treated (' + treated + ')';
+    }
+
+    if (treated === 0) {
+      el.style.color = 'var(--radicle-dim)';
+      el.textContent = 'No treated seed in this packet. This pot will be recorded as untreated.';
+    } else if (count <= treated) {
+      el.style.color = 'var(--radicle-green)';
+      el.textContent = 'All ' + count + ' seed drawn from the treated pool. Pot recorded as TREATED. '
+                     + (treated - count) + ' treated seed will remain in the packet.';
+    } else {
+      el.style.color = '#ff6666';
+      el.textContent = 'Only ' + treated + ' treated seed available. Sowing ' + count
+                     + ' draws untreated seed, so the whole pot is recorded as UNTREATED '
+                     + 'and the treated seed stays in the packet. Sow ' + treated + ' or fewer to keep it treated.';
+    }
+  }
+
+  window.useTreatedCount = function() {
+    var state = RadicleGame.load();
+    var pkt = selectedPacketId ? state.packets[selectedPacketId] : null;
+    if (!pkt) return;
+    var treated = pkt.scarified_count || 0;
+    var slider = document.getElementById('sowCount');
+    if (!slider || treated < 1) return;
+    slider.value = Math.min(treated, parseInt(slider.max, 10));
+    document.getElementById('sowCountVal').textContent = slider.value;
+    updateSowPlan();
+  };
 
   function updateTabBadges(state) {
     var potCount = Object.keys(state.pots).length;

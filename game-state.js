@@ -263,7 +263,9 @@
       destroyed: destroyed,
       msg: methodLabel + ' scarification (intensity ' + intensity + '/10):\n' +
         surviving + ' survived, ' + destroyed + ' destroyed.\n' +
-        permeable + ' seeds now permeable.' +
+        permeable + ' seeds now permeable.\n' +
+        'Treated pool for ' + pkt.id + ' is now ' + pkt.scarified_count + ' seed.\n' +
+        'Sow up to ' + pkt.scarified_count + ' at the Sow station to carry the treatment into a pot.' +
         (destroyed > 0 ? '\nWARNING: ' + destroyed + ' seeds lost to treatment damage.' : '') +
         (!isPY ? '\nNote: these seeds did not have a physical coat barrier. Scarification was unnecessary.' : '')
     };
@@ -324,7 +326,10 @@
         'Compartment: ' + getCompartmentLabel(compartment) + '\n' +
         'Media: ' + media + '\n' +
         'Depth: ' + (light ? 'surface (light exposed)' : depth + 'mm') + '\n' +
-        (scarified ? 'Seeds were scarified.\n' : '') +
+        'Treatment: ' + (scarified
+          ? 'TREATED (drawn from the permeable pool)'
+          : 'UNTREATED (no treated seed drawn)') + '\n' +
+        'Treated seed left in ' + packetId + ': ' + pkt.scarified_count + '\n' +
         'Moisture: 65%\n' +
         'Monitoring initiated.'
     };
