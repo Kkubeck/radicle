@@ -98,6 +98,8 @@
       assigned_taxa: [],
       pot_counter: 0,
       settings: { simplified_watering: true },
+      trials: {},
+      lot_notes: {},
       score: { germinations: 0, seed_used: 0, seed_wasted: 0, genus_correct: 0 },
       log: [{ day: 1, text: 'Terminal activated. Dewey rebooting...' }]
     };
@@ -321,6 +323,7 @@
 
     pkt.seed_remaining -= seedCount;
     state.score.seed_used += seedCount;
+    recordTrial(state, state.pots[potId], pkt);
 
     state.log.push({ day: state.day, text: potId + ' sown: ' + seedCount + ' seeds from ' + packetId + ' in ' + getCompartmentLabel(compartment) + '. ' + media + ', ' + (light ? 'surface sow' : depth + 'mm depth') + '.' + (scarified ? ' (Scarified)' : '') });
 
@@ -544,6 +547,7 @@
         pot.day_last_checked = state.day;
 
         if (pot.germinated_count > prevGerm) {
+          if (!pot.first_germ_day) pot.first_germ_day = state.day;
           var newGerm = pot.germinated_count - prevGerm;
           state.score.germinations += newGerm;
           events.push({ day: state.day, text: pot.id + ': ' + newGerm + ' seed' + (newGerm > 1 ? 's' : '') + ' germinated! (' + pot.germinated_count + '/' + pot.seed_count + ' total)' });
@@ -687,6 +691,93 @@
     return { success: true, packetId: pktId, seedCount: seedCount };
   }
 
+  // --- Trials -----------------------------------------------------------
+  // A trial is the durable record of one sowing: what was done, and what came
+  // of it. Pots are transient -- discarding one frees the bench and erases it --
+  // so the record has to live separately or nothing accumulates across a run.
+  // Saves predating trials simply have none; tolerate that everywhere.
+  function ensureTrials(state) {
+    if (!state.trials) state.trials = {};
+    if (!state.lot_notes) state.lot_notes = {};
+    return state.trials;
+  }
+
+  // Outcome is read live from the pot while it exists, and frozen into the
+  // trial when the pot is discarded. One source of truth at any moment.
+  function trialOutcome(state, trial) {
+    var pot = state.pots[trial.pot_id];
+    if (!pot) return trial.outcome || null;
+    var alive = pot.alive_count - pot.germinated_count - pot.dead_count;
+    return {
+      germinated: pot.germinated_count,
+      dead: pot.dead_count,
+      alive: Math.max(0, alive),
+      seed_count: pot.seed_count,
+      germ_pct: pot.seed_count > 0 ? Math.round(pot.germinated_count / pot.seed_count * 100) : 0,
+      first_germ_day: pot.first_germ_day || null,
+      days_to_first: pot.first_germ_day ? (pot.first_germ_day - pot.day_sown) : null,
+      chill_days: pot.chill_days || 0,
+      warm_days: pot.warm_days || 0,
+      status: pot.status,
+      live: true
+    };
+  }
+
+  function recordTrial(state, pot, pkt) {
+    ensureTrials(state);
+    state.trials[pot.id] = {
+      pot_id: pot.id,
+      taxon_id: pot.taxon_id,
+      packet_id: pot.packet_id,
+      replicate: pot.replicate,
+      sow_day: pot.day_sown,
+      seed_count: pot.seed_count,
+      scarified: pot.scarified,
+      media: pot.media,
+      depth: pot.depth,
+      light: pot.light,
+      // Placement history, because a pot that was moved to cold storage on day
+      // 40 is a different treatment from one that sat on the bench all season.
+      placements: [{ day: pot.day_sown, compartment: pot.compartment }],
+      note: '',
+      outcome: null
+    };
+  }
+
+  function setTrialNote(state, potId, note) {
+    ensureTrials(state);
+    var t = state.trials[potId];
+    if (!t) return { success: false, msg: 'No trial recorded for ' + potId + '.' };
+    t.note = String(note || '').slice(0, 500);
+    return { success: true };
+  }
+
+  function setLotNote(state, taxonId, note) {
+    ensureTrials(state);
+    state.lot_notes[taxonId] = String(note || '').slice(0, 1000);
+    return { success: true };
+  }
+
+  // Trials grouped by seed lot, replicates in order, outcomes resolved.
+  function getTrialsByLot(state) {
+    ensureTrials(state);
+    var lots = {};
+    Object.keys(state.trials).forEach(function(id) {
+      var t = state.trials[id];
+      var key = t.taxon_id;
+      if (!lots[key]) lots[key] = { taxon_id: key, note: state.lot_notes[key] || '', trials: [] };
+      var row = {};
+      Object.keys(t).forEach(function(k) { row[k] = t[k]; });
+      row.outcome = trialOutcome(state, t);
+      row.discarded = !state.pots[t.pot_id];
+      lots[key].trials.push(row);
+    });
+    Object.keys(lots).forEach(function(k) {
+      lots[k].trials.sort(function(a, b) { return (a.replicate || 0) - (b.replicate || 0); });
+    });
+    return lots;
+  }
+
   // Replicates read as A, B, C. Past 26 the raw number is clearer than AA.
   function repLabel(n) {
     if (!n || n < 1) return '?';
@@ -708,6 +799,9 @@
     }
     var from = pot.compartment;
     pot.compartment = compartment;
+    ensureTrials(state);
+    var trial = state.trials[potId];
+    if (trial) trial.placements.push({ day: state.day, compartment: compartment });
     state.log.push({ day: state.day, text: pot.id + ': relocated from ' + getCompartmentLabel(from) + ' to ' + getCompartmentLabel(compartment) + '.' });
     return {
       success: true,
@@ -725,6 +819,14 @@
     if (!pot) return { success: false, msg: 'Unknown pot.' };
     var living = Math.max(0, pot.alive_count - pot.germinated_count - pot.dead_count);
     state.score.seed_wasted += living;
+    // Freeze the outcome before the pot goes, so the trial record survives it.
+    ensureTrials(state);
+    var trial = state.trials[potId];
+    if (trial) {
+      trial.outcome = trialOutcome(state, trial);
+      trial.outcome.live = false;
+      trial.outcome.discarded_day = state.day;
+    }
     delete state.pots[potId];
     state.log.push({ day: state.day, text: pot.id + ': discarded. ' + pot.germinated_count + ' germinated, ' + living + ' viable seed discarded.' });
     return {
@@ -823,6 +925,9 @@
     validateGame: validateGame,
     getSignal: getSignal,
     repLabel: repLabel,
+    getTrialsByLot: getTrialsByLot,
+    setTrialNote: setTrialNote,
+    setLotNote: setLotNote,
     getCompartmentTemp: getCompartmentTemp,
     getEnvironment: getEnvironment,
     getEnvironmentEvent: getEnvironmentEvent,

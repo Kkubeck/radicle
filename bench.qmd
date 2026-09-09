@@ -226,6 +226,35 @@ format: html
   border-color: #ff3333;
 }
 
+/* Notebook: trials view */
+.notebook-tabs { display: flex; gap: 4px; margin-bottom: 0.8rem; }
+.nb-tab {
+  background: transparent; border: 1px solid var(--radicle-dim); color: var(--radicle-dim);
+  font-family: "Courier New", monospace; font-size: 0.75rem; padding: 3px 12px; cursor: pointer;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.nb-tab.active { border-color: var(--radicle-green); color: var(--radicle-green); background: rgba(51,255,51,0.06); }
+
+.trial-lot { border: 1px solid #222; margin-bottom: 1rem; }
+.trial-lot-head {
+  background: rgba(51,255,51,0.05); border-bottom: 1px solid #222;
+  padding: 0.5rem 0.8rem; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;
+}
+.trial-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.trial-table th {
+  text-align: left; color: var(--radicle-amber); font-weight: normal;
+  padding: 0.35rem 0.6rem; border-bottom: 1px solid #222; white-space: nowrap;
+}
+.trial-table td { padding: 0.35rem 0.6rem; border-bottom: 1px solid #1a1a1a; color: #ccc; vertical-align: top; }
+.trial-table tr.discarded td { color: #666; font-style: italic; }
+.germ-bar { display: inline-block; width: 60px; height: 7px; background: #222; vertical-align: middle; margin-right: 6px; }
+.germ-fill { display: block; height: 100%; background: var(--radicle-green); }
+.trial-note-input, .lot-note-input {
+  width: 100%; background: var(--radicle-dark, #0a0a0a); color: var(--radicle-green);
+  border: 1px solid #333; font-family: "Courier New", monospace; font-size: 0.75rem; padding: 3px 6px;
+}
+.trial-note-input:focus, .lot-note-input:focus { border-color: var(--radicle-green); outline: none; }
+
 /* Notebook panel */
 .notebook-entry {
   border-left: 2px solid var(--radicle-dim);
@@ -372,7 +401,14 @@ format: html
     <h3>Lab Notebook</h3>
     <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
   </div>
-  <div id="notebookEntries">
+  <div class="notebook-tabs">
+    <button class="nb-tab active" id="nbtab-trials" onclick="setNotebookView('trials')">Trials</button>
+    <button class="nb-tab" id="nbtab-log" onclick="setNotebookView('log')">Day Log</button>
+  </div>
+  <div id="notebookTrials">
+    <div style="color: var(--radicle-dim);">No trials yet. Sow a pot to begin recording.</div>
+  </div>
+  <div id="notebookEntries" style="display: none;">
     <div style="color: var(--radicle-dim);">No entries yet. Your actions will be logged here as you play.</div>
   </div>
 </div>
@@ -646,6 +682,133 @@ format: html
     }
   };
 
+  // --- Trials view -------------------------------------------------------
+  var notebookView = 'trials';
+
+  window.setNotebookView = function(view) {
+    notebookView = view;
+    var t = document.getElementById('notebookTrials');
+    var l = document.getElementById('notebookEntries');
+    if (t) t.style.display = view === 'trials' ? '' : 'none';
+    if (l) l.style.display = view === 'log' ? '' : 'none';
+    var tt = document.getElementById('nbtab-trials');
+    var lt = document.getElementById('nbtab-log');
+    if (tt) tt.classList.toggle('active', view === 'trials');
+    if (lt) lt.classList.toggle('active', view === 'log');
+    if (view === 'trials') updateTrials(); else updateNotebook();
+  };
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Condense the placement history into the treatment actually applied:
+  // "Propagation Lab -> Cold Storage d40". This is the independent variable.
+  function placementSummary(placements) {
+    if (!placements || !placements.length) return '--';
+    var parts = [];
+    for (var i = 0; i < placements.length; i++) {
+      var p = placements[i];
+      var label = window.RadicleGame ? RadicleGame.getCompartmentLabel(p.compartment) : p.compartment;
+      parts.push(i === 0 ? label : label + ' d' + p.day);
+    }
+    return parts.join(' &rarr; ');
+  }
+
+  function updateTrials() {
+    var container = document.getElementById('notebookTrials');
+    if (!container || !window.RadicleGame) return;
+    var state = RadicleGame.load();
+    var lots = RadicleGame.getTrialsByLot(state);
+    var keys = Object.keys(lots).sort(function(a, b) { return Number(a) - Number(b); });
+
+    if (keys.length === 0) {
+      container.innerHTML = '<div style="color: var(--radicle-dim);">No trials yet. Sow a pot to begin recording.</div>';
+      return;
+    }
+
+    var html = '';
+    keys.forEach(function(k) {
+      var lot = lots[k];
+      html += '<div class="trial-lot">';
+      html += '<div class="trial-lot-head">';
+      html += '<span style="color: var(--radicle-green);">Seed Lot #' + esc(k) + '</span>';
+      html += '<span style="color: var(--radicle-dim); font-size: 0.75rem;">' + lot.trials.length
+           +  (lot.trials.length === 1 ? ' trial' : ' trials') + '</span>';
+      html += '</div>';
+
+      html += '<div style="padding: 0.5rem 0.8rem 0.2rem;">';
+      html += '<div class="signal-label" style="font-size: 0.62rem; margin-bottom: 0.2rem;">Hypothesis / why this lot was split</div>';
+      html += '<input class="lot-note-input" type="text" value="' + esc(lot.note) + '" '
+           +  'placeholder="e.g. Suspect PD. Testing natural winter outside against cold store." '
+           +  'onchange="saveLotNote(' + esc(k) + ', this.value)">';
+      html += '</div>';
+
+      html += '<table class="trial-table"><thead><tr>'
+           +  '<th>Rep</th><th>Sown</th><th>Treatment</th><th>Placement</th>'
+           +  '<th>Chill</th><th>Warm</th><th>Germination</th><th>1st</th><th>Note</th>'
+           +  '</tr></thead><tbody>';
+
+      lot.trials.forEach(function(t) {
+        var o = t.outcome || {};
+        html += '<tr class="' + (t.discarded ? 'discarded' : '') + '">';
+        html += '<td style="color: var(--radicle-amber);">' + esc(RadicleGame.repLabel(t.replicate)) + '</td>';
+        html += '<td>d' + esc(t.sow_day) + '<br><span style="color:#666;">' + esc(t.seed_count) + ' seed</span></td>';
+        html += '<td>' + (t.scarified ? 'Scarified' : 'Untreated')
+             +  '<br><span style="color:#666;">' + esc(t.media) + (t.light ? ', surface' : ', ' + esc(t.depth) + 'mm') + '</span></td>';
+        html += '<td style="font-size:0.72rem;">' + placementSummary(t.placements) + '</td>';
+        html += '<td>' + esc(o.chill_days || 0) + 'd</td>';
+        html += '<td>' + esc(o.warm_days || 0) + 'd</td>';
+        var pct = o.germ_pct || 0;
+        html += '<td><span class="germ-bar"><span class="germ-fill" style="width:' + pct + '%;"></span></span>'
+             +  esc(o.germinated || 0) + '/' + esc(o.seed_count || t.seed_count) + ' (' + pct + '%)</td>';
+        html += '<td>' + (o.days_to_first ? '+' + esc(o.days_to_first) + 'd' : '--') + '</td>';
+        html += '<td style="min-width: 9rem;"><input class="trial-note-input" type="text" value="' + esc(t.note) + '" '
+             +  'placeholder="note" onchange="saveTrialNote(\'' + esc(t.pot_id) + '\', this.value)"></td>';
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+
+      // Contrast line: only meaningful once two replicates have diverged.
+      if (lot.trials.length > 1) {
+        var best = null, worst = null;
+        lot.trials.forEach(function(t) {
+          var p = (t.outcome && t.outcome.germ_pct) || 0;
+          if (best === null || p > best.p) best = { p: p, t: t };
+          if (worst === null || p < worst.p) worst = { p: p, t: t };
+        });
+        var line;
+        if (best.p === 0) {
+          line = 'No germination in any replicate yet.';
+        } else if (best.p === worst.p) {
+          line = 'Replicates are matching so far at ' + best.p + '%.';
+        } else {
+          line = 'Replicate ' + RadicleGame.repLabel(best.t.replicate) + ' leads at ' + best.p + '%, '
+               + 'replicate ' + RadicleGame.repLabel(worst.t.replicate) + ' at ' + worst.p + '%.';
+        }
+        html += '<div style="padding: 0.4rem 0.8rem 0.6rem; color: var(--radicle-dim); font-size: 0.75rem;">' + line + '</div>';
+      }
+      html += '</div>';
+    });
+    container.innerHTML = html;
+  }
+
+  window.saveLotNote = function(taxonId, note) {
+    if (!window.RadicleGame) return;
+    var state = RadicleGame.load();
+    RadicleGame.setLotNote(state, taxonId, note);
+    RadicleGame.save(state);
+  };
+
+  window.saveTrialNote = function(potId, note) {
+    if (!window.RadicleGame) return;
+    var state = RadicleGame.load();
+    RadicleGame.setTrialNote(state, potId, note);
+    RadicleGame.save(state);
+  };
+
   // --- Session record ---
   function updateSession() {
     var el = document.getElementById('sessionSummary');
@@ -716,6 +879,7 @@ format: html
   function refreshAll() {
     updateCalendar();
     updateNotebook();
+    updateTrials();
     updateBiobank();
     updateBench();
     updateSession();
@@ -774,7 +938,7 @@ format: html
     if (hsEl) hsEl.classList.add('active');
     // Refresh panel content
     if (id === 'calendar') updateCalendar();
-    if (id === 'notebook') updateNotebook();
+    if (id === 'notebook') { setNotebookView(notebookView); }
     if (id === 'biobank') updateBiobank();
     if (id === 'bench') updateBench();
     if (id === 'terminal') updateSession();
