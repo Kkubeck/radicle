@@ -100,6 +100,7 @@
       settings: { simplified_watering: true },
       trials: {},
       lot_notes: {},
+      identified_taxa: {},
       score: { germinations: 0, seed_used: 0, seed_wasted: 0, genus_correct: 0 },
       log: [{ day: 1, text: 'Terminal activated. Dewey rebooting...' }]
     };
@@ -276,6 +277,12 @@
     var pkt = state.packets[packetId];
     if (!pkt) return { success: false, msg: 'Unknown packet.' };
     if (seedCount > pkt.seed_remaining) return { success: false, msg: 'Not enough seeds. Have ' + pkt.seed_remaining + '.' };
+
+    if (benchFree(state, compartment) < 1) {
+      return { success: false, msg: getCompartmentLabel(compartment) + ' is full (' +
+        benchCapacity(compartment) + ' of ' + benchCapacity(compartment) + ' slots used).\n' +
+        'Discard a spent pot there, or sow into another compartment.' };
+    }
 
     state.pot_counter += 1;
     var potId = 'POT-' + String(state.pot_counter).padStart(4, '0');
@@ -591,6 +598,8 @@
     var correct = guessGenus.toLowerCase().trim() === pkt.genus.toLowerCase().trim();
     pkt.identified = true;
     pkt.id_correct = correct;
+    if (!state.identified_taxa) state.identified_taxa = {};
+    state.identified_taxa[pkt.taxon_id] = { correct: correct, guess: guessGenus };
 
     if (correct) {
       state.score.genus_correct++;
@@ -663,6 +672,11 @@
     if (state.assigned_taxa.indexOf(taxon.id) !== -1) {
       return { success: false, msg: 'Already checked out.' };
     }
+    var cap = ENGINE.MAX_CONCURRENT_LOTS;
+    if (lotsHeld(state) >= cap) {
+      return { success: false, msg: 'Holding ' + cap + ' of ' + cap + ' lots. ' +
+        'Return one to the Seed Locker before drawing another.' };
+    }
     var seedCount = 30 + Math.floor(Math.random() * 71);
     var pktNum = Object.keys(state.packets).length + 1;
     var pktId = 'PKT-' + String(pktNum).padStart(3, '0');
@@ -686,6 +700,13 @@
       morphology: generateMorphology(taxon.dormancy_class, taxon.family),
       identified: false
     };
+    // Going back to the store for more of a lot does not unlearn what it is.
+    // Without this, return-and-redraw would be an unlimited identification retry.
+    var prior = (state.identified_taxa || {})[taxon.id];
+    if (prior) {
+      state.packets[pktId].identified = true;
+      state.packets[pktId].id_correct = prior.correct;
+    }
     state.assigned_taxa.push(taxon.id);
     state.log.push({ day: state.day, text: 'Checked out from Seed Locker: ' + pktId + ' (Seed Lot #' + taxon.id + ')' });
     return { success: true, packetId: pktId, seedCount: seedCount };
@@ -784,6 +805,41 @@
     return n <= 26 ? String.fromCharCode(64 + n) : String(n);
   }
 
+  // --- Bench capacity -----------------------------------------------------
+  // A pot occupies its slot until discarded, failed ones included: clearing the
+  // bench is part of the work, and it is what makes discarding a spent trial a
+  // real decision rather than tidying.
+  function benchUsage(state) {
+    var used = {};
+    COMPARTMENTS.forEach(function(c) { used[c] = 0; });
+    Object.keys(state.pots || {}).forEach(function(id) {
+      var c = state.pots[id].compartment;
+      if (used[c] !== undefined) used[c]++;
+    });
+    return used;
+  }
+
+  function benchCapacity(compartment) {
+    var caps = ENGINE.BENCH_CAPACITY;
+    return caps[compartment] === undefined ? 0 : caps[compartment];
+  }
+
+  function benchFree(state, compartment) {
+    return benchCapacity(compartment) - benchUsage(state)[compartment];
+  }
+
+  function benchReport(state) {
+    var used = benchUsage(state);
+    return COMPARTMENTS.map(function(c) {
+      return { compartment: c, label: getCompartmentLabel(c), used: used[c],
+               capacity: benchCapacity(c), free: benchCapacity(c) - used[c] };
+    });
+  }
+
+  function lotsHeld(state) {
+    return Object.keys(state.packets || {}).length;
+  }
+
   // --- Pot relocation ---
   // Moving between compartments is the physical act of stratification: the
   // simulator already assumes pots move through a warm -> cold -> post-chill
@@ -796,6 +852,11 @@
     if (COMPARTMENTS.indexOf(compartment) === -1) return { success: false, msg: 'Unknown compartment.' };
     if (pot.compartment === compartment) {
       return { success: false, msg: pot.id + ' is already in ' + getCompartmentLabel(compartment) + '.' };
+    }
+    if (benchFree(state, compartment) < 1) {
+      return { success: false, msg: getCompartmentLabel(compartment) + ' is full (' +
+        benchCapacity(compartment) + ' of ' + benchCapacity(compartment) + ' slots used).\n' +
+        'Move or discard a pot there first.' };
     }
     var from = pot.compartment;
     pot.compartment = compartment;
@@ -837,6 +898,28 @@
         'Dead:       ' + pot.dead_count + '\n' +
         'Still viable and discarded: ' + living +
         (living > 0 ? '\n\nThose seeds are booked as waste.' : '')
+    };
+  }
+
+  // Returning a lot frees a place at the store. Seed still in the packet goes
+  // back; anything already sown keeps growing and its trial record is untouched.
+  // Treated seed does not survive the return, which is why it is a real choice.
+  function returnPacket(state, packetId) {
+    var pkt = state.packets[packetId];
+    if (!pkt) return { success: false, msg: 'Unknown packet.' };
+    var returned = pkt.seed_remaining;
+    var treatedLost = pkt.scarified_count || 0;
+    var idx = state.assigned_taxa.indexOf(pkt.taxon_id);
+    if (idx !== -1) state.assigned_taxa.splice(idx, 1);
+    delete state.packets[packetId];
+    state.log.push({ day: state.day, text: packetId + ' returned to the Seed Locker. ' +
+      returned + ' seed back in store' + (treatedLost > 0 ? ', ' + treatedLost + ' treated seed lost' : '') + '.' });
+    return {
+      success: true, returned: returned, treated_lost: treatedLost,
+      msg: packetId + ' returned.\n' +
+        returned + ' seed back in the store.\n' +
+        (treatedLost > 0 ? treatedLost + ' treated seed could not be returned and is lost.\n' : '') +
+        'Holding ' + lotsHeld(state) + ' of ' + ENGINE.MAX_CONCURRENT_LOTS + ' lots.'
     };
   }
 
@@ -917,6 +1000,14 @@
     waterPot: waterPot,
     movePot: movePot,
     discardPot: discardPot,
+    returnPacket: returnPacket,
+    benchUsage: benchUsage,
+    benchReport: benchReport,
+    benchFree: benchFree,
+    benchCapacity: benchCapacity,
+    lotsHeld: lotsHeld,
+    MAX_CONCURRENT_LOTS: ENGINE.MAX_CONCURRENT_LOTS,
+    BENCH_CAPACITY: ENGINE.BENCH_CAPACITY,
     identifySpecimen: identifySpecimen,
     runSummary: runSummary,
     exportSave: exportSave,

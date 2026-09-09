@@ -645,6 +645,20 @@ format: html
         }
       }
       var html = '';
+      var cap = RadicleGame.MAX_CONCURRENT_LOTS;
+      var held = RadicleGame.lotsHeld(state);
+      var atCap = held >= cap;
+
+      html += '<div style="margin-bottom: 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid '
+           +  (atCap ? '#ff6666' : '#222') + ';">';
+      html += '<span style="color: ' + (atCap ? '#ff6666' : 'var(--radicle-green)') + ';">Holding '
+           +  held + ' of ' + cap + ' lots</span>';
+      html += '<span style="color: var(--radicle-dim); font-size: 0.75rem;"> &mdash; '
+           +  (atCap ? 'return a lot before drawing another'
+                     : (cap - held) + ' place' + ((cap - held) === 1 ? '' : 's') + ' free')
+           +  '</span>';
+      html += '</div>';
+
       html += '<div class="signal-label" style="margin-bottom: 0.3rem;">Available Seed Lots (' + available.length + ' of 40)</div>';
       if (available.length === 0) {
         html += '<div style="color: var(--radicle-dim); margin-bottom: 0.8rem;">All seed lots checked out.</div>';
@@ -658,7 +672,9 @@ format: html
           html += '<span style="color: var(--radicle-green);">Seed Lot #' + t.id + '</span>';
           html += '<br><span style="color: var(--radicle-dim); font-size: 0.75rem;">' + site + '</span>';
           html += '</div>';
-          html += '<button class="action-btn" style="font-size: 0.7rem; padding: 2px 10px;" onclick="checkoutSeed(' + t.id + ')">Check Out</button>';
+          html += '<button class="action-btn" style="font-size: 0.7rem; padding: 2px 10px;"'
+               +  (atCap ? ' disabled title="Holding the maximum number of lots"' : '')
+               +  ' onclick="checkoutSeed(' + t.id + ')">Check Out</button>';
           html += '</div>';
         }
         html += '</div>';
@@ -671,10 +687,19 @@ format: html
           var p = c.packet;
           var site = c.taxon.collection_site || 'Unknown provenance';
           html += '<div style="padding: 4px 0; border-bottom: 1px solid #222; font-size: 0.85rem;">';
+          html += '<div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">';
+          html += '<div>';
           html += '<span style="color: var(--radicle-amber);">' + (p ? p.id : '?') + '</span>';
           html += ' Seed Lot #' + c.taxon.id;
           if (p) html += ' | Seeds: ' + p.seed_remaining + '/' + p.total_seed;
+          if (p && p.scarified_count > 0) html += ' | <span style="color: var(--radicle-green);">' + p.scarified_count + ' treated</span>';
           html += '<br><span style="color: var(--radicle-dim); font-size: 0.75rem;">' + site + '</span>';
+          html += '</div>';
+          if (p) {
+            html += '<button class="action-btn" style="font-size: 0.7rem; padding: 2px 10px; white-space: nowrap;" '
+                 +  'onclick="returnSeed(\'' + p.id + '\')">Return</button>';
+          }
+          html += '</div>';
           html += '</div>';
         }
         html += '</div>';
@@ -684,6 +709,24 @@ format: html
       container.innerHTML = '<span style="color:#ff3333;">Could not load taxa.csv</span>';
     });
   }
+
+  window.returnSeed = function(packetId) {
+    if (!window.RadicleGame) return;
+    var state = RadicleGame.load();
+    var pkt = state.packets[packetId];
+    if (!pkt) return;
+    var warn = 'Return ' + packetId + ' to the Seed Locker?\n\n'
+             + pkt.seed_remaining + ' seed goes back into store.';
+    if (pkt.scarified_count > 0) {
+      warn += '\n' + pkt.scarified_count + ' treated seed cannot be returned and will be lost.';
+    }
+    warn += '\n\nPots already sown keep growing.';
+    if (!window.confirm(warn)) return;
+    var result = RadicleGame.returnPacket(state, packetId);
+    if (result.success) RadicleGame.save(state);
+    updateBiobank();
+    updateSession();
+  };
 
   window.checkoutSeed = function(taxonId) {
     if (!allTaxa || !window.RadicleGame) return;
@@ -842,7 +885,12 @@ format: html
       pad('Germinations', s.germinations) +
       pad('Specimens identified', s.identified) +
       pad('Germination rate', s.germination_rate + '%') +
-      pad('Seed efficiency', s.seed_efficiency + '%');
+      pad('Seed efficiency', s.seed_efficiency + '%') +
+      '\n' +
+      pad('Lots held', RadicleGame.lotsHeld(RadicleGame.load()) + ' / ' + RadicleGame.MAX_CONCURRENT_LOTS) +
+      RadicleGame.benchReport(RadicleGame.load()).map(function(r) {
+        return pad('  ' + r.label, r.used + ' / ' + r.capacity + ' slots');
+      }).join('');
   }
 
   function sessionMsg(text, isError) {

@@ -76,6 +76,16 @@
   var MOISTURE_DECAY = { fridge: 2, warm_bench: 4, biodome: 5, outside: 7 };
   var COMPARTMENTS = ['fridge', 'warm_bench', 'biodome', 'outside'];
 
+  // Pot slots per compartment. Scarcity is deliberately uneven: the walk-in
+  // cooler is the bottleneck in a real nursery, and everything that needs cold
+  // stratification competes for it. Ground outside is comparatively cheap, but
+  // exposed. Shared here so the simulator can enforce the same ceilings.
+  var BENCH_CAPACITY = { fridge: 6, warm_bench: 10, biodome: 12, outside: 20 };
+
+  // Lots that may be held from the seed store at once. Returning a lot frees a
+  // place; the store keeps what was not used.
+  var MAX_CONCURRENT_LOTS = 8;
+
   // The walk-in cooler is not in the ARGUS record: its `cold_store` series is a
   // building room running 8-15C. The game's fridge stays a modelled ~4C.
   var FRIDGE = { mean: 4.0, min: 3.0, max: 5.0, humidity: 92, light: 0 };
@@ -192,6 +202,8 @@
     SEASONS: SEASONS,
     DORMANCY: DORMANCY,
     COMPARTMENTS: COMPARTMENTS,
+    BENCH_CAPACITY: BENCH_CAPACITY,
+    MAX_CONCURRENT_LOTS: MAX_CONCURRENT_LOTS,
     RECORD_DAYS: RECORD_DAYS,
     MISSION_DAYS: MISSION_DAYS,
     weatherRand: weatherRand,

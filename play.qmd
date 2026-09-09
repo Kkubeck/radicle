@@ -284,12 +284,7 @@ format: html
     </div>
     <div class="ctrl-group">
       <label>Compartment</label>
-      <select id="sowCompartment">
-        <option value="warm_bench">Propagation Lab (~21C, stable)</option>
-        <option value="fridge">Cold Storage (~4C, stable)</option>
-        <option value="biodome">Biodome (seasonal, tempered)</option>
-        <option value="outside">Planet Surface (exposed, frost risk)</option>
-      </select>
+      <select id="sowCompartment" onchange="updateSowPlan()"></select>
     </div>
   </div>
   <div class="ctrl-row">
@@ -365,13 +360,6 @@ format: html
   var selectedPacketId = null;
   var taxaData = null;
 
-  var COMPARTMENTS = [
-    { id: 'warm_bench', label: 'Propagation Lab' },
-    { id: 'fridge',     label: 'Cold Storage' },
-    { id: 'biodome',    label: 'Biodome' },
-    { id: 'outside',    label: 'Planet Surface' }
-  ];
-
   // Fetch taxa data; still initialise game from save if CSV unavailable
   fetch('data/taxa.csv')
     .then(function(r) {
@@ -391,7 +379,7 @@ format: html
     });
 
   function initGame() {
-    var state = RadicleGame.load();
+    renderCompartmentOptions();
     renderPackets();
     renderPots();
     renderStatus();
@@ -465,12 +453,42 @@ format: html
     el = document.getElementById('sowPacketInfo');
     if (el) el.textContent = withTreated;
 
+    renderCompartmentOptions();
     updateSowPlan();
   }
 
   // Sowing records a pot as treated only when the treated pool covers the whole
   // sow. Falling short silently produces an untreated pot, which for a
   // physically dormant lot can never germinate, so say so before they commit.
+  var COMPARTMENT_BLURB = {
+    warm_bench: '~21C, stable',
+    fridge:     '~4C, stable',
+    biodome:    'seasonal, tempered',
+    outside:    'exposed, frost risk'
+  };
+
+  // Bench space is the scarce resource, so the free-slot count belongs on the
+  // control that spends it rather than in an error after the fact.
+  function renderCompartmentOptions() {
+    var sel = document.getElementById('sowCompartment');
+    if (!sel || !window.RadicleGame) return;
+    var keep = sel.value;
+    var rep = RadicleGame.benchReport(RadicleGame.load());
+    var html = '';
+    rep.forEach(function(r) {
+      html += '<option value="' + r.compartment + '"' + (r.free < 1 ? ' disabled' : '') + '>'
+           +  r.label + ' (' + COMPARTMENT_BLURB[r.compartment] + ') -- '
+           +  (r.free < 1 ? 'FULL' : r.free + ' of ' + r.capacity + ' free')
+           +  '</option>';
+    });
+    sel.innerHTML = html;
+    if (keep) sel.value = keep;
+    if (!sel.value || sel.selectedOptions.length === 0 || sel.selectedOptions[0].disabled) {
+      var firstFree = rep.filter(function(r) { return r.free > 0; })[0];
+      if (firstFree) sel.value = firstFree.compartment;
+    }
+  }
+
   // Exposed: the sow-count slider's inline oninput handler resolves against window.
   window.updateSowPlan = updateSowPlan;
   function updateSowPlan() {
@@ -546,6 +564,8 @@ format: html
       container.innerHTML = '<div style="color: var(--radicle-dim);">No active pots. Sow seeds to begin monitoring.</div>';
       return;
     }
+    var benchRep = RadicleGame.benchReport(state);
+
     // Group by seed lot so replicates of one lot sit together and can be read
     // against each other. Splitting a lot across treatments is the experiment;
     // scattered pots make the comparison impossible to see.
@@ -562,7 +582,14 @@ format: html
       return Number(a) - Number(b);
     });
 
-    var html = '';
+    var html = '<div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem; font-size: 0.75rem;">';
+    benchRep.forEach(function(r) {
+      var colour = r.free < 1 ? '#ff6666' : r.free <= 2 ? 'var(--radicle-amber)' : 'var(--radicle-dim)';
+      html += '<span style="border: 1px solid #222; padding: 2px 8px; color: ' + colour + ';">'
+           +  r.label + ' ' + r.used + '/' + r.capacity + '</span>';
+    });
+    html += '</div>';
+
     lotKeys.forEach(function(key) {
       var group = lots[key].sort(function(a, b) { return (a.replicate || 0) - (b.replicate || 0); });
       var site = '';
@@ -606,8 +633,10 @@ format: html
         html += '<select onchange="movePotTo(\'' + pot.id + '\', this.value); this.selectedIndex=0;" '
              +  'style="background: var(--radicle-dark, #0a0a0a); color: var(--radicle-green, #33ff33); border: 1px solid var(--radicle-dim, #555); font-family: inherit; font-size: 0.7rem; padding: 1px 4px;">';
         html += '<option value="">Move to...</option>';
-        COMPARTMENTS.forEach(function(c) {
-          if (c.id !== pot.compartment) html += '<option value="' + c.id + '">' + c.label + '</option>';
+        benchRep.forEach(function(r) {
+          if (r.compartment === pot.compartment) return;
+          html += '<option value="' + r.compartment + '"' + (r.free < 1 ? ' disabled' : '') + '>'
+               +  r.label + (r.free < 1 ? ' (full)' : ' (' + r.free + ' free)') + '</option>';
         });
         html += '</select>';
       }
@@ -736,6 +765,7 @@ format: html
     setResult('sowResult', result.msg);
     renderPackets();
     renderPots();
+    renderCompartmentOptions();
   };
 
   window.runIdentify = function() {
@@ -761,6 +791,7 @@ format: html
     if (result.success) RadicleGame.save(state);
     setResult('potActionResult', result.msg);
     renderPots();
+    renderCompartmentOptions();
   };
 
   window.discardPotById = function(potId) {
@@ -776,6 +807,7 @@ format: html
     setResult('potActionResult', result.msg);
     renderPots();
     renderStatus();
+    renderCompartmentOptions();
   };
 
   window.waterAllPots = function() {
