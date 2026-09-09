@@ -327,6 +327,7 @@ format: html
     Simplified watering active -- moisture held at 55%. Toggle in Bench &gt; Calendar &gt; Settings.
   </div>
   <div id="potList">No active pots. Sow seeds to begin monitoring.</div>
+  <div class="result-box" id="potActionResult" style="margin-top: 0.8rem;">Use <strong>Move to...</strong> to relocate a pot between compartments; accumulated chill and warm days travel with it. <strong>Discard</strong> clears a pot off the bench.</div>
 </div>
 
 <!-- IDENTIFY STATION -->
@@ -359,6 +360,13 @@ format: html
 (function() {
   var selectedPacketId = null;
   var taxaData = null;
+
+  var COMPARTMENTS = [
+    { id: 'warm_bench', label: 'Propagation Lab' },
+    { id: 'fridge',     label: 'Cold Storage' },
+    { id: 'biodome',    label: 'Biodome' },
+    { id: 'outside',    label: 'Planet Surface' }
+  ];
 
   // Fetch taxa data; still initialise game from save if CSV unavailable
   fetch('data/taxa.csv')
@@ -497,6 +505,18 @@ format: html
       html += '<div style="font-size: 0.75rem; color: ' + (signal.indexOf('SIGNAL') >= 0 ? 'var(--radicle-green)' : 'var(--radicle-dim)') + ';">' + signal + '</div>';
       html += '<div class="moisture-bar"><div class="moisture-fill" style="width: ' + Math.round(pot.moisture) + '%; background: ' + moistureColor + ';"></div></div>';
       html += '<span style="font-size: 0.7rem; color: var(--radicle-dim);">' + Math.round(pot.moisture) + '%</span>';
+      html += '<div style="margin-top: 6px; display: flex; gap: 4px; justify-content: flex-end; align-items: center;">';
+      if (pot.status !== 'failed') {
+        html += '<select onchange="movePotTo(\'' + pot.id + '\', this.value); this.selectedIndex=0;" '
+             +  'style="background: var(--radicle-dark, #0a0a0a); color: var(--radicle-green, #33ff33); border: 1px solid var(--radicle-dim, #555); font-family: inherit; font-size: 0.7rem; padding: 1px 4px;">';
+        html += '<option value="">Move to...</option>';
+        COMPARTMENTS.forEach(function(c) {
+          if (c.id !== pot.compartment) html += '<option value="' + c.id + '">' + c.label + '</option>';
+        });
+        html += '</select>';
+      }
+      html += '<button class="action-btn" style="font-size: 0.7rem; padding: 1px 8px;" onclick="discardPotById(\'' + pot.id + '\')">Discard</button>';
+      html += '</div>';
       html += '</div>';
       html += '</div>';
     });
@@ -630,6 +650,30 @@ format: html
     input.value = '';
     renderIdentify();
     renderPackets();
+    renderStatus();
+  };
+
+  window.movePotTo = function(potId, compartment) {
+    if (!compartment) return;
+    var state = RadicleGame.load();
+    var result = RadicleGame.movePot(state, potId, compartment);
+    if (result.success) RadicleGame.save(state);
+    setResult('potActionResult', result.msg);
+    renderPots();
+  };
+
+  window.discardPotById = function(potId) {
+    var state = RadicleGame.load();
+    var pot = state.pots[potId];
+    if (!pot) return;
+    var living = Math.max(0, pot.alive_count - pot.germinated_count - pot.dead_count);
+    var warn = potId + ': discard this pot?';
+    if (living > 0) warn += '\n\n' + living + ' seed still viable. They will be booked as waste.';
+    if (!window.confirm(warn)) return;
+    var result = RadicleGame.discardPot(state, potId);
+    if (result.success) RadicleGame.save(state);
+    setResult('potActionResult', result.msg);
+    renderPots();
     renderStatus();
   };
 

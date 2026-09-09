@@ -449,6 +449,16 @@ format: html
         <span style="font-size: 0.75rem; color: var(--radicle-dim);">Monte Carlo strategy optimizer. Test propagation approaches before committing seed.</span>
       </a>
     </div>
+
+    <div style="color: var(--radicle-green); margin: 1.2rem 0 0.6rem;">&gt; SESSION RECORD</div>
+    <div id="sessionSummary" style="font-size: 0.8rem; white-space: pre; color: var(--radicle-dim); border: 1px solid #222; padding: 0.6rem 0.8rem; margin-bottom: 0.8rem;">Loading...</div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <button class="advance-btn" style="font-size: 0.8rem; padding: 5px 14px; margin: 0;" onclick="downloadSave()">Download Save</button>
+      <button class="advance-btn" style="font-size: 0.8rem; padding: 5px 14px; margin: 0;" onclick="document.getElementById('saveFileInput').click()">Load Save</button>
+      <button class="advance-btn" style="font-size: 0.8rem; padding: 5px 14px; margin: 0; border-color: #ff6666; color: #ff6666;" onclick="startNewGame()">New Game</button>
+      <input type="file" id="saveFileInput" accept="application/json,.json" style="display: none;" onchange="loadSaveFile(this)">
+    </div>
+    <div id="sessionMsg" style="margin-top: 0.6rem; font-size: 0.8rem; color: var(--radicle-amber); min-height: 1.2em;"></div>
   </div>
 </div>
 
@@ -636,6 +646,81 @@ format: html
     }
   };
 
+  // --- Session record ---
+  function updateSession() {
+    var el = document.getElementById('sessionSummary');
+    if (!el || !window.RadicleGame) return;
+    var s = RadicleGame.runSummary(RadicleGame.load());
+    var pad = function(label, val) { return (label + ':').padEnd(22) + val + '\n'; };
+    el.textContent =
+      pad('Game day', s.day + ' / 365') +
+      pad('Packets checked out', s.packets + ' / 40') +
+      pad('Active pots', s.active_pots) +
+      pad('Seeds used', s.seed_used) +
+      pad('Seeds wasted', s.seed_wasted) +
+      pad('Germinations', s.germinations) +
+      pad('Specimens identified', s.identified) +
+      pad('Germination rate', s.germination_rate + '%') +
+      pad('Seed efficiency', s.seed_efficiency + '%');
+  }
+
+  function sessionMsg(text, isError) {
+    var el = document.getElementById('sessionMsg');
+    if (!el) return;
+    el.style.color = isError ? '#ff6666' : 'var(--radicle-amber)';
+    el.textContent = text;
+  }
+
+  window.downloadSave = function() {
+    if (!window.RadicleGame) return;
+    var state = RadicleGame.load();
+    var blob = new Blob([RadicleGame.exportSave(state)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'radicle-save-day' + state.day + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    sessionMsg('Save downloaded.');
+  };
+
+  window.loadSaveFile = function(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function() {
+      var result = RadicleGame.importSave(String(reader.result));
+      sessionMsg(result.msg, !result.success);
+      if (result.success) refreshAll();
+    };
+    reader.onerror = function() { sessionMsg('Could not read that file.', true); };
+    reader.readAsText(file);
+    input.value = '';
+  };
+
+  window.startNewGame = function() {
+    if (!window.RadicleGame) return;
+    var s = RadicleGame.runSummary(RadicleGame.load());
+    var warn = 'Start a new game?\n\nThis erases the current run:\n' +
+      '  Day ' + s.day + ', ' + s.packets + ' packet(s), ' + s.active_pots + ' pot(s)\n' +
+      '  ' + s.germinations + ' germination(s), ' + s.identified + ' specimen(s) identified\n\n' +
+      'Download your save first if you want to keep it.';
+    if (!window.confirm(warn)) return;
+    RadicleGame.resetGame();
+    refreshAll();
+    sessionMsg('New game started. Day 1.');
+  };
+
+  function refreshAll() {
+    updateCalendar();
+    updateNotebook();
+    updateBiobank();
+    updateBench();
+    updateSession();
+  }
+
   function updateBench() {
     var state = getState();
     var container = document.getElementById('benchContent');
@@ -692,6 +777,7 @@ format: html
     if (id === 'notebook') updateNotebook();
     if (id === 'biobank') updateBiobank();
     if (id === 'bench') updateBench();
+    if (id === 'terminal') updateSession();
 
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
@@ -711,10 +797,7 @@ format: html
       var gameState = RadicleGame.load();
       var events = RadicleGame.advanceDay(gameState, 1);
       RadicleGame.save(gameState);
-      updateCalendar();
-      updateNotebook();
-      updateBiobank();
-      updateBench();
+      refreshAll();
       // Flash amber if germination happened
       if (events.length > 0) {
         var dayEl = document.getElementById('calendarDay');
@@ -774,10 +857,7 @@ format: html
         deathCount += countByStatus(state, 'failed') - beforeFailed;
       }
       RadicleGame.save(state);
-      updateCalendar();
-      updateNotebook();
-      updateBiobank();
-      updateBench();
+      refreshAll();
     } else {
       var s = getState();
       s.day = Math.min(365, (s.day || 0) + days);

@@ -60,11 +60,29 @@
   var dayToMonth       = ENGINE.dayToMonth;
 
   // --- State management ---
+  function isPlainObject(v) {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  // A save is only usable if the containers the render code iterates actually
+  // exist and are the right shape. A half-edited localStorage value that merely
+  // has a truthy `packets` throws deep inside rendering and leaves a blank page
+  // with no recovery path, so reject it here and start clean instead.
+  function validateGame(g) {
+    return isPlainObject(g) &&
+           typeof g.day === 'number' &&
+           isPlainObject(g.packets) &&
+           isPlainObject(g.pots) &&
+           isPlainObject(g.score) &&
+           Array.isArray(g.assigned_taxa) &&
+           Array.isArray(g.log);
+  }
+
   function loadGame() {
     try {
       var s = localStorage.getItem(GAME_KEY);
       var g = s ? JSON.parse(s) : null;
-      if (g && g.packets) return g;
+      if (validateGame(g)) return g;
       return newGame();
     } catch (e) {
       return newGame();
@@ -657,6 +675,106 @@
     return { success: true, packetId: pktId, seedCount: seedCount };
   }
 
+  // --- Pot relocation ---
+  // Moving between compartments is the physical act of stratification: the
+  // simulator already assumes pots move through a warm -> cold -> post-chill
+  // sequence, so this is free and instant to keep the two models in agreement.
+  // Accumulated chill and warm units travel with the pot, as they would in life.
+  function movePot(state, potId, compartment) {
+    var pot = state.pots[potId];
+    if (!pot) return { success: false, msg: 'Unknown pot.' };
+    if (pot.status === 'failed') return { success: false, msg: pot.id + ' has failed. Nothing to move.' };
+    if (!MONTHLY_PROFILES[compartment]) return { success: false, msg: 'Unknown compartment.' };
+    if (pot.compartment === compartment) {
+      return { success: false, msg: pot.id + ' is already in ' + getCompartmentLabel(compartment) + '.' };
+    }
+    var from = pot.compartment;
+    pot.compartment = compartment;
+    state.log.push({ day: state.day, text: pot.id + ': relocated from ' + getCompartmentLabel(from) + ' to ' + getCompartmentLabel(compartment) + '.' });
+    return {
+      success: true,
+      msg: pot.id + ' relocated.\n' +
+        'From: ' + getCompartmentLabel(from) + '\n' +
+        'To:   ' + getCompartmentLabel(compartment) + '\n\n' +
+        'Accumulated chill (' + (pot.chill_days || 0) + 'd) and warm (' + (pot.warm_days || 0) + 'd) carry over.'
+    };
+  }
+
+  // Discarding frees the bench. Any seed still alive and ungerminated is booked
+  // as waste, so the efficiency score reflects the decision honestly.
+  function discardPot(state, potId) {
+    var pot = state.pots[potId];
+    if (!pot) return { success: false, msg: 'Unknown pot.' };
+    var living = Math.max(0, pot.alive_count - pot.germinated_count - pot.dead_count);
+    state.score.seed_wasted += living;
+    delete state.pots[potId];
+    state.log.push({ day: state.day, text: pot.id + ': discarded. ' + pot.germinated_count + ' germinated, ' + living + ' viable seed discarded.' });
+    return {
+      success: true,
+      discarded: living,
+      msg: pot.id + ' discarded.\n' +
+        'Germinated: ' + pot.germinated_count + '\n' +
+        'Dead:       ' + pot.dead_count + '\n' +
+        'Still viable and discarded: ' + living +
+        (living > 0 ? '\n\nThose seeds are booked as waste.' : '')
+    };
+  }
+
+  // --- Session ---
+  function runSummary(state) {
+    var potIds = Object.keys(state.pots);
+    var totalGerm = 0, totalSown = 0;
+    for (var i = 0; i < potIds.length; i++) {
+      totalGerm += state.pots[potIds[i]].germinated_count;
+      totalSown += state.pots[potIds[i]].seed_count;
+    }
+    var s = state.score;
+    return {
+      day: state.day,
+      packets: Object.keys(state.packets).length,
+      active_pots: potIds.length,
+      seed_used: s.seed_used,
+      seed_wasted: s.seed_wasted,
+      germinations: s.germinations,
+      identified: s.genus_correct,
+      germination_rate: totalSown > 0 ? Math.round(totalGerm / totalSown * 100) : 0,
+      seed_efficiency: s.seed_used > 0 ? Math.round(s.germinations / s.seed_used * 100) : 0
+    };
+  }
+
+  function exportSave(state) {
+    return JSON.stringify({
+      format: 'radicle-save',
+      version: 1,
+      exported_at: new Date().toISOString(),
+      summary: runSummary(state),
+      game: state
+    }, null, 2);
+  }
+
+  // Accepts either a wrapped export or a bare game object, so a save pasted
+  // straight out of devtools still loads.
+  function importSave(text) {
+    var parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      return { success: false, msg: 'Not valid JSON. Is this a Radicle save file?' };
+    }
+    var g = (parsed && parsed.game) ? parsed.game : parsed;
+    if (!validateGame(g)) {
+      return { success: false, msg: 'That file is not a usable Radicle save. Expected day, packets, pots, score, assigned_taxa and log.' };
+    }
+    saveGame(g);
+    return { success: true, game: g, msg: 'Save loaded. Day ' + g.day + ', ' + Object.keys(g.packets).length + ' packet(s), ' + Object.keys(g.pots).length + ' pot(s).' };
+  }
+
+  function resetGame() {
+    var fresh = newGame();
+    saveGame(fresh);
+    return fresh;
+  }
+
   // --- Utility ---
   function shuffle(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
@@ -677,7 +795,14 @@
     scarifySeeds: scarifySeeds,
     sowSeeds: sowSeeds,
     waterPot: waterPot,
+    movePot: movePot,
+    discardPot: discardPot,
     identifySpecimen: identifySpecimen,
+    runSummary: runSummary,
+    exportSave: exportSave,
+    importSave: importSave,
+    resetGame: resetGame,
+    validateGame: validateGame,
     getSignal: getSignal,
     getCompartmentTemp: getCompartmentTemp,
     getEnvironment: getEnvironment,
