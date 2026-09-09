@@ -113,7 +113,7 @@ select.preset-select { background: #1a1a1a; border: 1px solid #444; color: #ccc;
       <select class="preset-select" id="preset-select" onchange="loadPreset()">
         <option value="intro">Intro Lab (3 packets, 90 d, 6 bench)</option>
         <option value="advanced">Advanced Course (10 packets, 180 d, 10 bench)</option>
-        <option value="manager">Nursery Manager (40 taxa, 365 d, 30 bench)</option>
+        <option value="manager">Nursery Manager (40 taxa, 1095 d, 30 bench)</option>
         <option value="custom">Custom</option>
       </select>
     </div>
@@ -141,7 +141,7 @@ select.preset-select { background: #1a1a1a; border: 1px solid #444; color: #ccc;
     </div>
     <div class="control-row">
       <label>Time limit: <strong id="time-val">180</strong> days</label>
-      <input type="range" id="time-limit" min="30" max="365" step="5" value="180"
+      <input type="range" id="time-limit" min="30" max="1095" step="5" value="180"
              oninput="document.getElementById('time-val').textContent=this.value">
     </div>
   </div>
@@ -278,7 +278,7 @@ function simRun(taxon, strat, wseed) {
 
   var d50=999, sowDay=strat.sow_day;
 
-  for (var day=sowDay+1; day<=365; day++) {
+  for (var day=sowDay+1; day<=sowDay+_E.MISSION_DAYS; day++) {
     var simDay=day-sowDay;
 
     // Determine effective chill from yesterday's state
@@ -383,7 +383,7 @@ function evalStrat(taxon, strat, reps) {
   for (var r=0;r<reps;r++) {
     var res=simRun(taxon, strat, r*137+42);
     if (res.d50<999) { total+=res.d50; succ++; }
-    else total+=365;
+    else total+=_E.MISSION_DAYS;
   }
   return {avg:total/reps, rate:succ/reps};
 }
@@ -540,7 +540,7 @@ function constrainedTrial(taxon, params, wseed) {
   var pot={alive:alive,germ:0,dead:0,scarified:scarified,chill:0,chillPW:0,
     wdd:0,wdays:0,warmDone:warmReq===0,mi:65,moist:65,dormBroken:false};
   var d50=999, sowDay=strat.sow_day;
-  var laborUsed=0, maxDay=Math.min(365,sowDay+timeLimit);
+  var laborUsed=0, maxDay=sowDay+timeLimit;
   var laborAvail=timeLimit*laborPerDay;
 
   for (var day=sowDay+1; day<=maxDay; day++) {
@@ -722,8 +722,11 @@ self.onmessage = function(e) {
   // importScripts() path is not reliably resolvable. Resolve to an absolute
   // same-origin URL against the document base and prepend it to the source.
   function buildWorkerSrc() {
-    var engineUrl = new URL('dormancy-engine.js', document.baseURI).href;
-    return 'importScripts(' + JSON.stringify(engineUrl) + ');\n' +
+    var base = document.baseURI;
+    var urls = ['climate-record.js', 'dormancy-engine.js'].map(function(f) {
+      return new URL(f, base).href;
+    });
+    return 'importScripts(' + urls.map(function(u) { return JSON.stringify(u); }).join(', ') + ');\n' +
            document.getElementById('sim-worker-src').textContent;
   }
 
@@ -776,7 +779,7 @@ self.onmessage = function(e) {
   var PRESETS = {
     intro:    {examDepth:1, benchLimit:6,  seedBudget:60,  laborPerDay:8,  timeLimit:90},
     advanced: {examDepth:2, benchLimit:10, seedBudget:200, laborPerDay:10, timeLimit:180},
-    manager:  {examDepth:2, benchLimit:30, seedBudget:800, laborPerDay:20, timeLimit:365},
+    manager:  {examDepth:2, benchLimit:30, seedBudget:800, laborPerDay:20, timeLimit:1095},
     custom:   null
   };
 
@@ -877,7 +880,8 @@ self.onmessage = function(e) {
       var g=byClass[dc]; if (!g||!g.length) return;
       var avgD=Math.round(g.reduce(function(s,r){return s+r.avg_days;},0)/g.length);
       var avgR=Math.round(g.reduce(function(s,r){return s+r.success_rate;},0)/g.length);
-      var pct=Math.round(Math.min(avgD,365)/365*100);
+      var missionDays=(window.DormancyEngine||{}).MISSION_DAYS||1095;
+      var pct=Math.round(Math.min(avgD,missionDays)/missionDays*100);
       html+='<div class="stat-row">'
         +'<div class="stat-label">'+dcBadge(dc)+'<br><span class="stat-n">'+g.length+' taxa</span></div>'
         +'<div class="stat-bar-wrap"><div class="stat-bar" style="width:'+pct+'%"></div></div>'

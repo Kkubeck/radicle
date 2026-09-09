@@ -11,7 +11,7 @@
   var ENGINE = (typeof self !== 'undefined' ? self : this).DormancyEngine;
 
   var DORMANCY           = ENGINE.DORMANCY;
-  var MONTHLY_PROFILES   = ENGINE.MONTHLY_PROFILES;
+  var COMPARTMENTS       = ENGINE.COMPARTMENTS;
   var DAYS_IN_MONTH      = ENGINE.DAYS_IN_MONTH;
   var computeChillUnits  = ENGINE.computeChillUnits;
   var getEnvironment     = ENGINE.getEnvironment;
@@ -455,7 +455,7 @@
 
     // --- Monthly degradation (stochastic viability loss, 1-3% per month per pot) ---
     if (pot.last_degradation_month === undefined) pot.last_degradation_month = -1;
-    var currentMonth = dayToMonth(day);
+    var currentMonth = dayToMonth(day, weatherSeed);
     if (currentMonth !== pot.last_degradation_month) {
       pot.last_degradation_month = currentMonth;
       if (alive > 0) {
@@ -535,7 +535,7 @@
     days = days || 1;
     var events = [];
     for (var d = 0; d < days; d++) {
-      if (state.day >= 365) break;
+      if (state.day >= ENGINE.MISSION_DAYS) break;
       state.day++;
 
       var potIds = Object.keys(state.pots);
@@ -793,7 +793,7 @@
     var pot = state.pots[potId];
     if (!pot) return { success: false, msg: 'Unknown pot.' };
     if (pot.status === 'failed') return { success: false, msg: pot.id + ' has failed. Nothing to move.' };
-    if (!MONTHLY_PROFILES[compartment]) return { success: false, msg: 'Unknown compartment.' };
+    if (COMPARTMENTS.indexOf(compartment) === -1) return { success: false, msg: 'Unknown compartment.' };
     if (pot.compartment === compartment) {
       return { success: false, msg: pot.id + ' is already in ' + getCompartmentLabel(compartment) + '.' };
     }
@@ -934,7 +934,7 @@
     getCompartmentLabel: getCompartmentLabel,
     parseCSV: parseCSV,
     DORMANCY: DORMANCY,
-    MONTHLY_PROFILES: MONTHLY_PROFILES,
+    COMPARTMENTS: COMPARTMENTS,
     checkoutPacket: checkoutPacket,
     syncBench: syncBench
   };

@@ -675,7 +675,11 @@ format: html
     var efficiency = s.seed_used > 0 ? Math.round(s.germinations / s.seed_used * 100) : 0;
 
     var txt = '=== RSV THUNDERBIRD -- MISSION STATUS ===\n\n';
-    txt += 'Game Day:            ' + state.day + ' / 365\n';
+    var missionDays = (window.DormancyEngine || {}).MISSION_DAYS || 1095;
+    var cal = window.DormancyEngine ? DormancyEngine.dayToCalendar(state.day, state.weather_seed) : null;
+    txt += 'Game Day:            ' + state.day + ' / ' + missionDays +
+           (cal ? '  (' + cal.monthName + ' ' + cal.dayOfMonth + ', Year ' + cal.year + ')' : '') + '\n';
+    txt += 'Days until rescue:   ' + Math.max(0, missionDays - state.day) + '\n';
     txt += 'Packets recovered:   ' + Object.keys(state.packets).length + ' / 40\n';
     txt += 'Active pots:         ' + potIds.length + '\n';
     txt += 'Seeds used:          ' + s.seed_used + '\n';

@@ -308,7 +308,7 @@
         '</div>',
         '<div class="crew-section">',
         '  <div class="crew-section-title">Mission Status</div>',
-        '  <div class="crew-stat"><span>Game Day</span><span class="crew-stat-val">' + day + ' / 365</span></div>',
+        '  <div class="crew-stat"><span>Game Day</span><span class="crew-stat-val">' + day + ' / ' + ((self.DormancyEngine || {}).MISSION_DAYS || 1095) + '</span></div>',
         '  <div class="crew-stat"><span>Active Pots</span><span class="crew-stat-val">' + potCount + '</span></div>',
         '  <div class="crew-stat"><span>Seed Packets</span><span class="crew-stat-val">' + packetCount + '</span></div>',
         '</div>',

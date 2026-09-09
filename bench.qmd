@@ -341,7 +341,8 @@ format: html
     <div>
       <div class="signal-label">Game Day</div>
       <div class="day-display" id="calendarDay">1</div>
-      <div style="color: var(--radicle-dim); font-size: 0.8rem;" id="calendarDate">Jan 1</div>
+      <div style="color: var(--radicle-dim); font-size: 0.8rem;" id="calendarDate">Jan 1, Year 1</div>
+      <div style="color: var(--radicle-amber); font-size: 0.75rem; margin-top: 0.2rem;" id="missionRemaining"></div>
       <button class="advance-btn" onclick="advanceDay()">Advance Day &gt;&gt;</button>
       <div style="margin-top: 0.8rem;">
         <div class="signal-label" style="font-size: 0.65rem; margin-bottom: 0.3rem;">Settings</div>
@@ -367,7 +368,7 @@ format: html
     <div style="margin-top: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end;">
       <div>
         <div class="signal-label">Days</div>
-        <input id="ff-days" type="number" min="1" max="365" value="7"
+        <input id="ff-days" type="number" min="1" max="1095" value="7"
                style="width: 5rem; background: var(--radicle-dark); color: var(--radicle-green); border: 1px solid var(--radicle-dim); padding: 0.3rem 0.5rem; font-family: inherit; font-size: 0.9rem;">
       </div>
       <div>
@@ -544,16 +545,28 @@ format: html
     localStorage.setItem('radicle_bench', JSON.stringify(state));
   }
 
+  // The mission runs three years, so a date needs a year as well as a month.
+  // Delegates to the engine, which owns the calendar.
   function dayToDate(day) {
-    var d = Math.max(1, Math.min(day, 365));
-    var cumulative = 0;
+    if (window.DormancyEngine) {
+      var seed = 0;
+      try { seed = (RadicleGame.load().weather_seed) || 0; } catch (e) { seed = 0; }
+      return DormancyEngine.dayToCalendar(day, seed);
+    }
+    var d = Math.max(1, day), cumulative = 0;
+    var doy = ((d - 1) % 365) + 1;
     for (var m = 0; m < 12; m++) {
-      if (cumulative + DAYS_IN_MONTH[m] >= d) {
-        return { month: m, dayOfMonth: d - cumulative, monthName: MONTHS[m] };
+      if (cumulative + DAYS_IN_MONTH[m] >= doy) {
+        return { year: Math.floor((d - 1) / 365) + 1, month: m,
+                 dayOfMonth: doy - cumulative, monthName: MONTHS[m], season: SEASONS[m + 1] };
       }
       cumulative += DAYS_IN_MONTH[m];
     }
-    return { month: 11, dayOfMonth: 31, monthName: 'Dec' };
+    return { year: 1, month: 11, dayOfMonth: 31, monthName: 'Dec', season: 'Winter' };
+  }
+
+  function missionDays() {
+    return (window.DormancyEngine || {}).MISSION_DAYS || 1095;
   }
 
   function updateCalendar() {
@@ -562,11 +575,16 @@ format: html
     var el = document.getElementById('calendarDay');
     if (el) el.textContent = state.day;
     el = document.getElementById('calendarDate');
-    if (el) el.textContent = info.monthName + ' ' + info.dayOfMonth;
+    if (el) el.textContent = info.monthName + ' ' + info.dayOfMonth + ', Year ' + info.year;
     el = document.getElementById('calendarSeason');
-    if (el) el.textContent = SEASONS[info.month + 1] || 'Winter';
+    if (el) el.textContent = info.season || SEASONS[info.month + 1] || 'Winter';
     el = document.getElementById('yearProgress');
-    if (el) el.style.width = ((state.day / 365) * 100) + '%';
+    if (el) el.style.width = Math.min(100, (state.day / missionDays()) * 100) + '%';
+    el = document.getElementById('missionRemaining');
+    if (el) {
+      var left = Math.max(0, missionDays() - state.day);
+      el.textContent = left > 0 ? left + ' days until rescue' : 'Rescue has arrived.';
+    }
     var toggle = document.getElementById('simplifiedWateringToggle');
     if (toggle && window.RadicleGame) {
       var gs = RadicleGame.load();
@@ -816,7 +834,7 @@ format: html
     var s = RadicleGame.runSummary(RadicleGame.load());
     var pad = function(label, val) { return (label + ':').padEnd(22) + val + '\n'; };
     el.textContent =
-      pad('Game day', s.day + ' / 365') +
+      pad('Game day', s.day + ' / ' + missionDays()) +
       pad('Packets checked out', s.packets + ' / 40') +
       pad('Active pots', s.active_pots) +
       pad('Seeds used', s.seed_used) +
@@ -973,7 +991,7 @@ format: html
     } else {
       // Fallback: bench-only state
       var state = getState();
-      state.day = Math.min(365, (state.day || 0) + 1);
+      state.day = Math.min(missionDays(), (state.day || 0) + 1);
       state.log = state.log || [];
       state.log.push({ day: state.day, text: 'Advanced to new day.' });
       saveState(state);
@@ -994,7 +1012,7 @@ format: html
     var days = parseInt(document.getElementById('ff-days').value, 10) || 7;
     var interval = parseInt(document.getElementById('ff-interval').value, 10);
     var amount = parseInt(document.getElementById('ff-amount').value, 10) || 25;
-    days = Math.max(1, Math.min(365, days));
+    days = Math.max(1, Math.min(missionDays(), days));
 
     var waterCount = 0;
     var germCount = 0;
@@ -1024,7 +1042,7 @@ format: html
       refreshAll();
     } else {
       var s = getState();
-      s.day = Math.min(365, (s.day || 0) + days);
+      s.day = Math.min(missionDays(), (s.day || 0) + days);
       s.log = s.log || [];
       s.log.push({ day: s.day, text: 'Fast-forwarded ' + days + ' days.' });
       saveState(s);

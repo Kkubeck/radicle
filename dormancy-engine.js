@@ -11,6 +11,9 @@
   'use strict';
 
   var DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var SEASONS = ['Winter','Winter','Spring','Spring','Spring','Summer',
+                 'Summer','Summer','Autumn','Autumn','Autumn','Winter'];
 
   // --- Dormancy class configs ---
   var DORMANCY = {
@@ -56,51 +59,26 @@
     }
   };
 
-  // --- ARGUS-derived monthly environmental profiles ---
-  // Computed from probe-telemetry.csv (2022-2024, 1,096 daily rows).
-  // warm_bench = lab_temp; biodome = dome_temp; outside = surface_temp.
-  // fridge: ARGUS cold_store (~14-22C) is a building room, not a refrigerator;
-  //         use simulated constant ~4C profile for the game's walk-in cooler.
-  var MONTHLY_PROFILES = {
-    warm_bench: [
-      {mean: 6.7, min: 4.6, max: 13.2}, {mean: 7.7,  min: 4.2,  max: 15.9},
-      {mean:10.4, min: 5.0, max: 21.5}, {mean:11.4,  min: 5.7,  max: 22.0},
-      {mean:17.1, min: 9.7, max: 29.1}, {mean:19.6,  min:12.5,  max: 31.1},
-      {mean:22.9, min:15.2, max: 34.1}, {mean:21.9,  min:15.6,  max: 31.9},
-      {mean:18.1, min:12.6, max: 27.7}, {mean:13.5,  min: 8.9,  max: 22.3},
-      {mean: 8.0, min: 4.7, max: 15.5}, {mean: 6.7,  min: 4.4,  max: 11.9}
-    ],
-    biodome: [
-      {mean: 4.5, min: 1.5, max:  9.0}, {mean: 4.1,  min: 1.3,  max:  8.0},
-      {mean: 6.2, min: 2.6, max: 11.3}, {mean: 8.0,  min: 3.9,  max: 13.6},
-      {mean:12.9, min: 8.3, max: 19.1}, {mean:15.5,  min:11.0,  max: 21.6},
-      {mean:19.1, min:13.9, max: 25.3}, {mean:18.8,  min:14.3,  max: 24.4},
-      {mean:15.5, min:11.5, max: 20.9}, {mean:11.2,  min: 7.6,  max: 16.3},
-      {mean: 5.4, min: 2.6, max:  9.2}, {mean: 4.4,  min: 2.0,  max:  7.6}
-    ],
-    outside: [
-      {mean: 5.6, min: 3.7, max:  8.1}, {mean: 5.9,  min: 3.6,  max:  9.0},
-      {mean: 7.6, min: 4.8, max: 11.7}, {mean: 9.1,  min: 5.8,  max: 13.3},
-      {mean:14.0, min:10.2, max: 18.9}, {mean:16.6,  min:12.8,  max: 21.5},
-      {mean:18.5, min:14.8, max: 22.9}, {mean:20.0,  min:16.2,  max: 24.9},
-      {mean:16.9, min:13.5, max: 21.5}, {mean:12.5,  min: 9.7,  max: 16.9},
-      {mean: 6.9, min: 4.7, max: 10.2}, {mean: 6.0,  min: 4.0,  max:  8.8}
-    ],
-    fridge: [
-      {mean:4.0, min:3.0, max:5.0}, {mean:4.0, min:3.0, max:5.0},
-      {mean:4.0, min:3.0, max:5.0}, {mean:4.0, min:3.0, max:5.0},
-      {mean:4.0, min:3.0, max:5.0}, {mean:4.0, min:3.0, max:5.0},
-      {mean:4.0, min:3.0, max:5.0}, {mean:4.0, min:3.0, max:5.0},
-      {mean:4.0, min:3.0, max:5.0}, {mean:4.0, min:3.0, max:5.0},
-      {mean:4.0, min:3.0, max:5.0}, {mean:4.0, min:3.0, max:5.0}
-    ]
-  };
+  // --- Climate ----------------------------------------------------------
+  // The environment is the real ARGUS record replayed day for day, not a
+  // sampled climatology. climate-record.js supplies 1096 consecutive daily
+  // observations with the year stripped; the engine treats them as one loop.
+  //
+  // Each game picks a start index into that loop from its weather_seed, so a
+  // run opening in deep winter is a genuinely different problem from one
+  // opening in spring, and two players sharing a seed share the weather
+  // exactly. That is what makes a class comparable.
+  var RECORD = (typeof self !== 'undefined' ? self : this).ClimateRecord;
+  if (!RECORD) throw new Error('dormancy-engine.js requires climate-record.js to be loaded first');
 
-  // Monthly scalars: humidity (biodome, %) and light (surface, lux-proxy), Jan=0
-  var MONTHLY_HUMIDITY = [38.8, 36.3, 36.0, 37.5, 47.3, 52.0, 53.1, 61.2, 59.1, 53.4, 46.8, 36.0];
-  var MONTHLY_LIGHT    = [28.3, 59.9,111.2,148.9,212.0,223.6,214.9,196.7,145.9, 84.1, 43.1, 23.3];
-
+  var RECORD_DAYS = RECORD.days;
+  var MISSION_DAYS = 1095;            // three years: rescue arrives on the last day
   var MOISTURE_DECAY = { fridge: 2, warm_bench: 4, biodome: 5, outside: 7 };
+  var COMPARTMENTS = ['fridge', 'warm_bench', 'biodome', 'outside'];
+
+  // The walk-in cooler is not in the ARGUS record: its `cold_store` series is a
+  // building room running 8-15C. The game's fridge stays a modelled ~4C.
+  var FRIDGE = { mean: 4.0, min: 3.0, max: 5.0, humidity: 92, light: 0 };
 
   // --- Seeded PRNG (sin-hash, deterministic per seed) ---
   function weatherRand(seed) {
@@ -108,53 +86,40 @@
     return x - Math.floor(x);
   }
 
-  // Day-of-year (1-365) -> fractional month position for smooth interpolation
-  function dayToMonthFrac(dayOfYear) {
-    var day = Math.max(1, Math.min(dayOfYear, 365));
-    var cumulative = 0;
-    for (var m = 0; m < 12; m++) {
-      var dim = DAYS_IN_MONTH[m];
-      if (day <= cumulative + dim) {
-        return { month: m, frac: (day - cumulative - 0.5) / dim };
-      }
-      cumulative += dim;
-    }
-    return { month: 11, frac: 1.0 };
+  // Where a game day falls in the record. Games run past the record length and
+  // simply wrap, so a three-year mission sees the full three years once.
+  function recordIndex(day, weatherSeed) {
+    var offset = Math.abs(Math.floor(weatherSeed || 0)) % RECORD_DAYS;
+    var d = Math.max(1, Math.floor(day)) - 1;
+    return (offset + d) % RECORD_DAYS;
   }
 
-  function dayToMonth(day) {
-    var cumulative = 0;
-    for (var m = 0; m < 12; m++) {
-      cumulative += DAYS_IN_MONTH[m];
-      if (day <= cumulative) return m;
-    }
-    return 11;
-  }
-
-  function interpProfile(profiles, month, frac) {
-    var p0 = profiles[month];
-    var p1 = profiles[(month + 1) % 12];
-    var t = Math.max(0, Math.min(1, frac));
+  // Calendar position of a game day, read FROM the record rather than counted
+  // from day 1. A game starting at record index 167 opens in June and the
+  // calendar says June: the displayed month always matches the weather being
+  // replayed. Deriving it from the raw day instead would show a month that had
+  // nothing to do with the season, which would make "sow in autumn" a lie.
+  //
+  // The ship keeps Earth reckoning and the dome runs an Earth-normative
+  // programme, which is also why this record is the right data. Seasons stay
+  // legible so the timing knowledge transfers to a real nursery.
+  function dayToCalendar(day, weatherSeed) {
+    var d = Math.max(1, Math.floor(day));
+    var i = recordIndex(d, weatherSeed);
+    var m = RECORD.month[i];
     return {
-      mean: p0.mean + (p1.mean - p0.mean) * t,
-      min:  p0.min  + (p1.min  - p0.min)  * t,
-      max:  p0.max  + (p1.max  - p0.max)  * t
+      missionDay: d,
+      year: Math.floor((d - 1) / 365) + 1,   // elapsed mission year, not a date
+      month: m,
+      dayOfMonth: RECORD.dayOfMonth[i],
+      monthName: MONTH_NAMES[m],
+      season: SEASONS[m],
+      recordIndex: i
     };
   }
 
-  // Sample a daily temperature with seeded gaussian-like variation (CLT approx)
-  function sampleTemp(profile, seed) {
-    var r = (weatherRand(seed) + weatherRand(seed + 1e5) +
-             weatherRand(seed + 2e5) + weatherRand(seed + 3e5)) / 4;
-    var z = (r - 0.5) * 3.46;
-    var sigma = (profile.max - profile.min) / 5;
-    var temp = profile.mean + z * sigma;
-    return +Math.min(profile.max + 1, Math.max(profile.min - 1, temp)).toFixed(1);
-  }
-
-  function sampleScalar(base, seed, spread) {
-    var r = weatherRand(seed);
-    return +(base * (1 + (r - 0.5) * spread)).toFixed(1);
+  function dayToMonth(day, weatherSeed) {
+    return dayToCalendar(day, weatherSeed).month;
   }
 
   // Utah chill unit model, simplified to daily granularity.
@@ -172,48 +137,37 @@
     return MOISTURE_DECAY[compartment] || 4;
   }
 
-  // Full environment for a compartment on a given day-of-year.
-  // weatherSeed is a per-game constant so a save replays the same weather.
-  function getEnvironment(compartment, dayOfYear, weatherSeed) {
-    var seed = (weatherSeed || 12345) + dayOfYear * 997;
-    var mf = dayToMonthFrac(dayOfYear);
-    var profiles = MONTHLY_PROFILES[compartment] || MONTHLY_PROFILES.warm_bench;
-    var profile = interpProfile(profiles, mf.month, mf.frac);
-    var temp = sampleTemp(profile, seed);
-
-    var humidity;
+  // Observed conditions for a compartment on a given game day.
+  // Returns the recorded daily mean plus that day's real min and max.
+  function getEnvironment(compartment, day, weatherSeed) {
     if (compartment === 'fridge') {
-      humidity = sampleScalar(92, seed + 1e6, 0.03);
-    } else if (compartment === 'warm_bench') {
-      humidity = sampleScalar(60, seed + 1e6, 0.10);
-    } else {
-      var h0 = MONTHLY_HUMIDITY[mf.month];
-      var h1 = MONTHLY_HUMIDITY[(mf.month + 1) % 12];
-      var hBase = h0 + (h1 - h0) * Math.max(0, Math.min(1, mf.frac));
-      var spread = (compartment === 'outside') ? 0.25 : 0.15;
-      humidity = sampleScalar(hBase, seed + 1e6, spread);
+      // Small deterministic drift so the cooler is not perfectly flat.
+      var j = (weatherRand((weatherSeed || 0) + Math.floor(day) * 997) - 0.5) * 0.6;
+      return {
+        temp: +(FRIDGE.mean + j).toFixed(1),
+        min: FRIDGE.min, max: FRIDGE.max,
+        humidity: FRIDGE.humidity, light: FRIDGE.light,
+        imputed: false
+      };
     }
-
+    var series = RECORD.series[compartment] || RECORD.series.warm_bench;
+    var i = recordIndex(day, weatherSeed);
+    var humidity = (compartment === 'warm_bench') ? 60 : RECORD.humidity[i];
     var light;
-    if (compartment === 'fridge') {
-      light = 0;
-    } else if (compartment === 'warm_bench') {
-      light = sampleScalar(80, seed + 2e6, 0.10);
-    } else {
-      var l0 = MONTHLY_LIGHT[mf.month];
-      var l1 = MONTHLY_LIGHT[(mf.month + 1) % 12];
-      var lBase = l0 + (l1 - l0) * Math.max(0, Math.min(1, mf.frac));
-      var lScale = (compartment === 'biodome') ? 0.70 : 1.0;
-      var lSpread = (compartment === 'outside') ? 0.30 : 0.20;
-      light = sampleScalar(lBase * lScale, seed + 2e6, lSpread);
-    }
-
-    return { temp: temp, humidity: +humidity, light: +light };
+    if (compartment === 'warm_bench') light = 80;
+    else if (compartment === 'biodome') light = +(RECORD.light[i] * 0.70).toFixed(1);
+    else light = RECORD.light[i];
+    return {
+      temp: series.mean[i],
+      min: series.min[i],
+      max: series.max[i],
+      humidity: humidity,
+      light: light,
+      imputed: RECORD.imputed.indexOf(i) !== -1
+    };
   }
 
-  // Scarification outcome for n seeds. Pure: no state, no seed accounting.
-  // isPY gates the permeability curve; seeds with no physical barrier are
-  // already permeable, so treatment cannot improve them.
+
   function scarifyOutcome(method, intensity, n, isPY) {
     var survival, permeability;
     if (method === 'mechanical') {
@@ -234,16 +188,16 @@
 
   root.DormancyEngine = {
     DAYS_IN_MONTH: DAYS_IN_MONTH,
+    MONTH_NAMES: MONTH_NAMES,
+    SEASONS: SEASONS,
     DORMANCY: DORMANCY,
-    MONTHLY_PROFILES: MONTHLY_PROFILES,
-    MONTHLY_HUMIDITY: MONTHLY_HUMIDITY,
-    MONTHLY_LIGHT: MONTHLY_LIGHT,
+    COMPARTMENTS: COMPARTMENTS,
+    RECORD_DAYS: RECORD_DAYS,
+    MISSION_DAYS: MISSION_DAYS,
     weatherRand: weatherRand,
-    dayToMonthFrac: dayToMonthFrac,
+    recordIndex: recordIndex,
+    dayToCalendar: dayToCalendar,
     dayToMonth: dayToMonth,
-    interpProfile: interpProfile,
-    sampleTemp: sampleTemp,
-    sampleScalar: sampleScalar,
     computeChillUnits: computeChillUnits,
     getMoistureDecay: getMoistureDecay,
     getEnvironment: getEnvironment,
