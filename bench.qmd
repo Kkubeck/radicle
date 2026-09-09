@@ -166,13 +166,6 @@ format: html
   font-weight: bold;
 }
 
-.day-display {
-  font-size: 2.5rem;
-  font-weight: bold;
-  color: var(--radicle-amber);
-  font-family: "Courier New", monospace;
-}
-
 .advance-btn {
   background: var(--radicle-panel);
   border: 2px solid var(--radicle-green);
@@ -225,6 +218,59 @@ format: html
 .pot-slot.failed {
   border-color: #ff3333;
 }
+
+/* Chronometer: a 70s instrument readout rather than a wall calendar.
+   The ghost digits behind the live ones are the unlit segments of a real
+   seven-segment display, which is what makes it read as hardware. */
+.chrono { max-width: 460px; }
+.chrono-label {
+  color: var(--radicle-amber); font-size: 0.62rem; text-transform: uppercase;
+  letter-spacing: 0.18em; margin-bottom: 0.4rem;
+}
+.chrono-readout {
+  display: flex; align-items: baseline; gap: 1.2rem;
+  background: #050505; border: 1px solid #222; border-radius: 3px;
+  padding: 0.7rem 1.1rem;
+  box-shadow: inset 0 0 22px rgba(255,176,0,0.07);
+}
+.chrono-date { position: relative; font-family: "Courier New", monospace; font-weight: bold; line-height: 1; }
+.chrono-date .seg-ghost, .chrono-date .seg-live { font-size: 2.6rem; letter-spacing: 0.06em; }
+.chrono-date .seg-ghost { color: rgba(255,176,0,0.07); }
+.chrono-date .seg-live {
+  position: absolute; left: 0; top: 0;
+  color: var(--radicle-amber); text-shadow: 0 0 12px rgba(255,176,0,0.55);
+}
+.chrono-day .seg-ghost, .chrono-day .seg-live { font-size: 3.2rem; }
+.chrono-readout.ticking .seg-live { animation: segTick 0.28s ease; }
+@keyframes segTick {
+  0%   { opacity: 0.25; text-shadow: none; }
+  100% { opacity: 1; text-shadow: 0 0 12px rgba(255,176,0,0.55); }
+}
+.chrono-sub {
+  display: flex; justify-content: space-between; gap: 1rem;
+  color: var(--radicle-dim); font-size: 0.75rem; margin-top: 0.45rem;
+}
+.chrono-sub strong { color: var(--radicle-green); font-weight: normal; }
+.chrono-rescue { color: var(--radicle-amber); font-size: 0.75rem; margin-top: 0.7rem; min-height: 1.1em; }
+
+/* Twelve segments, one per month. Mission progress and seasonal position are
+   different things once a run spans three years; this shows the seasonal one,
+   which is what decides when to sow. */
+.year-ring { display: flex; gap: 2px; }
+.year-ring span {
+  flex: 1; text-align: center; font-size: 0.58rem; padding: 3px 0;
+  border: 1px solid #222; color: #444; font-family: "Courier New", monospace;
+  text-transform: uppercase; transition: all 0.25s;
+}
+.year-ring span.now {
+  border-color: var(--radicle-amber); color: #000;
+  background: var(--radicle-amber); box-shadow: 0 0 10px rgba(255,176,0,0.4);
+}
+.year-ring-seasons {
+  display: flex; gap: 2px; margin-top: 2px;
+  color: #444; font-size: 0.52rem; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.year-ring-seasons span { text-align: center; }
 
 /* Notebook: trials view */
 .notebook-tabs { display: flex; gap: 4px; margin-bottom: 0.8rem; }
@@ -337,30 +383,40 @@ format: html
     <h3>Wall Calendar</h3>
     <button class="lab-panel-close" onclick="closePanel()">[ X ]</button>
   </div>
-  <div style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
-    <div>
-      <div class="signal-label">Game Day</div>
-      <div class="day-display" id="calendarDay">1</div>
-      <div style="color: var(--radicle-dim); font-size: 0.8rem;" id="calendarDate">Jan 1, Year 1</div>
-      <div style="color: var(--radicle-amber); font-size: 0.75rem; margin-top: 0.2rem;" id="missionRemaining"></div>
-      <button class="advance-btn" onclick="advanceDay()">Advance Day &gt;&gt;</button>
-      <div style="margin-top: 0.8rem;">
-        <div class="signal-label" style="font-size: 0.65rem; margin-bottom: 0.3rem;">Settings</div>
-        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-          <input type="checkbox" id="simplifiedWateringToggle" onchange="toggleSimplifiedWatering(this.checked)">
-          <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Simplified Watering (moisture fixed at 55%)</span>
-        </label>
+  <div class="chrono">
+    <div class="chrono-label">RSV Thunderbird // Chronometer</div>
+
+    <div class="chrono-readout">
+      <div class="chrono-date">
+        <span class="seg-ghost">MMM</span><span class="seg-live" id="chronoMonth">JAN</span>
+      </div>
+      <div class="chrono-date chrono-day">
+        <span class="seg-ghost">88</span><span class="seg-live" id="chronoDay">01</span>
       </div>
     </div>
-    <div>
-      <div class="signal-label" style="margin-bottom: 0.3rem;">Season</div>
-      <div id="calendarSeason" style="font-size: 1.2rem;">Winter</div>
-      <div style="margin-top: 0.8rem;">
-        <div class="signal-label" style="margin-bottom: 0.3rem;">Year Progress</div>
-        <div style="width: 200px; height: 8px; background: var(--radicle-dim); border-radius: 4px;">
-          <div id="yearProgress" style="height: 100%; background: var(--radicle-green); border-radius: 4px; width: 0%; transition: width 0.3s;"></div>
-        </div>
-      </div>
+
+    <div class="chrono-sub">
+      <span>Mission day <strong id="chronoMissionDay">1</strong> of <strong id="chronoMissionTotal">1095</strong></span>
+      <span id="chronoSeason">Winter</span>
+    </div>
+
+    <div class="chrono-label" style="margin-top: 0.9rem;">Position in the year</div>
+    <div class="year-ring" id="yearRing"></div>
+    <div class="year-ring-seasons">
+      <span style="flex: 2;">Winter</span><span style="flex: 3;">Spring</span>
+      <span style="flex: 3;">Summer</span><span style="flex: 3;">Autumn</span><span style="flex: 1;">Winter</span>
+    </div>
+
+    <div id="missionRemaining" class="chrono-rescue"></div>
+
+    <button class="advance-btn" onclick="advanceDay()">Advance Day &gt;&gt;</button>
+
+    <div style="margin-top: 0.8rem;">
+      <div class="signal-label" style="font-size: 0.65rem; margin-bottom: 0.3rem;">Settings</div>
+      <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+        <input type="checkbox" id="simplifiedWateringToggle" onchange="toggleSimplifiedWatering(this.checked)">
+        <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Simplified Watering (moisture fixed at 55%)</span>
+      </label>
     </div>
   </div>
   <details style="margin-top: 1rem;">
@@ -569,22 +625,54 @@ format: html
     return (window.DormancyEngine || {}).MISSION_DAYS || 1095;
   }
 
+  var lastShownDay = null;
+
   function updateCalendar() {
     var state = getState();
     var info = dayToDate(state.day);
-    var el = document.getElementById('calendarDay');
+
+    var month = document.getElementById('chronoMonth');
+    var dayEl = document.getElementById('chronoDay');
+    if (month) month.textContent = (info.monthName || 'JAN').toUpperCase();
+    if (dayEl) dayEl.textContent = String(info.dayOfMonth || 1).padStart(2, '0');
+
+    var el = document.getElementById('chronoMissionDay');
     if (el) el.textContent = state.day;
-    el = document.getElementById('calendarDate');
-    if (el) el.textContent = info.monthName + ' ' + info.dayOfMonth + ', Year ' + info.year;
-    el = document.getElementById('calendarSeason');
-    if (el) el.textContent = info.season || SEASONS[info.month + 1] || 'Winter';
-    el = document.getElementById('yearProgress');
-    if (el) el.style.width = Math.min(100, (state.day / missionDays()) * 100) + '%';
+    el = document.getElementById('chronoMissionTotal');
+    if (el) el.textContent = missionDays();
+    el = document.getElementById('chronoSeason');
+    if (el) el.textContent = (info.season || 'Winter') + ', Year ' + (info.year || 1);
+
+    // Twelve segments, current month lit. This is seasonal position, not
+    // mission progress: on a three-year run they are unrelated, and it is the
+    // season that decides whether sowing now is sensible.
+    var ring = document.getElementById('yearRing');
+    if (ring) {
+      var names = (window.DormancyEngine && DormancyEngine.MONTH_NAMES) || MONTHS;
+      var html = '';
+      for (var m = 0; m < 12; m++) {
+        html += '<span class="' + (m === info.month ? 'now' : '') + '">' + names[m].charAt(0) + '</span>';
+      }
+      ring.innerHTML = html;
+    }
+
     el = document.getElementById('missionRemaining');
     if (el) {
       var left = Math.max(0, missionDays() - state.day);
-      el.textContent = left > 0 ? left + ' days until rescue' : 'Rescue has arrived.';
+      el.textContent = left > 0
+        ? left + ' days until rescue'
+        : 'Rescue has arrived. The mission is over.';
     }
+
+    // Flash the segments when the clock actually moves, so advancing a day
+    // reads as the instrument ticking rather than a silent number swap.
+    var readout = document.querySelector('.chrono-readout');
+    if (readout && lastShownDay !== null && lastShownDay !== state.day) {
+      readout.classList.remove('ticking');
+      void readout.offsetWidth;
+      readout.classList.add('ticking');
+    }
+    lastShownDay = state.day;
     var toggle = document.getElementById('simplifiedWateringToggle');
     if (toggle && window.RadicleGame) {
       var gs = RadicleGame.load();
@@ -1028,13 +1116,13 @@ format: html
       var events = RadicleGame.advanceDay(gameState, 1);
       RadicleGame.save(gameState);
       refreshAll();
-      // Flash amber if germination happened
+      // Something germinated: pull the readout green for a beat.
       if (events.length > 0) {
-        var dayEl = document.getElementById('calendarDay');
-        if (dayEl) {
-          dayEl.style.color = 'var(--radicle-green)';
-          setTimeout(function() { dayEl.style.color = 'var(--radicle-amber)'; }, 600);
-        }
+        var live = document.querySelectorAll('.chrono-readout .seg-live');
+        live.forEach(function(n) { n.style.color = 'var(--radicle-green)'; });
+        setTimeout(function() {
+          live.forEach(function(n) { n.style.color = ''; });
+        }, 700);
       }
     } else {
       // Fallback: bench-only state
