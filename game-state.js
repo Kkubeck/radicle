@@ -214,8 +214,7 @@
       return {
         success: true, cost: '1 day',
         msg: '=== WATER IMMERSION TEST (24h) ===\n\n' +
-          dc.exam_water + '\n\n' +
-          dc.hint + '\n\nCost: 1 day elapsed (seeds returned to packet)'
+          dc.exam_water + '\n\nCost: 1 day elapsed (seeds returned to packet)'
       };
     }
     if (examType === 'cross_section') {
@@ -226,8 +225,7 @@
       return {
         success: true, cost: 1,
         msg: '=== CROSS-SECTION ANALYSIS ===\n\n' +
-          dc.exam_cross + '\n\n' +
-          dc.hint + '\n\nCost: 1 seed consumed'
+          dc.exam_cross + '\n\nCost: 1 seed consumed'
       };
     }
     return { success: false, msg: 'Unknown examination type.' };

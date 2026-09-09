@@ -20,8 +20,7 @@
       germ_min_temp: 3,
       exam_external: 'Coat soft, smooth, uniformly coloured. Surface yields slightly under fingernail pressure. Hilum clearly visible. Seed weight moderate for size.',
       exam_water: 'Seeds sink and begin to swell within a few hours. Surface becomes slightly tacky. Seed weight noticeably increases after 24h soak.',
-      exam_cross: 'Embryo fully formed. Cotyledons fill the seed cavity completely. Internal tissue appears intact and well-differentiated. Endosperm minimal or absent.',
-      hint: 'Cold stratification may release internal inhibition.'
+      exam_cross: 'Embryo fully formed. Cotyledons fill the seed cavity completely. Internal tissue appears intact and well-differentiated. Endosperm minimal or absent.'
     },
     MD: {
       label: 'Morphological Dormancy',
@@ -29,8 +28,7 @@
       germ_min_temp: 10,
       exam_external: 'Coat papery, thin. Seed feels unusually light for its size. Surface dull, matte finish. Hilum visible.',
       exam_water: 'Seeds absorb water steadily over 24h. Noticeable swelling. No unusual surface changes observed.',
-      exam_cross: 'Embryo small and poorly differentiated. Cotyledons rudimentary, not filling seed cavity. Large endosperm mass surrounds the embryo.',
-      hint: 'Warm moist conditions allow embryo growth. Patience.'
+      exam_cross: 'Embryo small and poorly differentiated. Cotyledons rudimentary, not filling seed cavity. Large endosperm mass surrounds the embryo.'
     },
     MPD: {
       label: 'Morphophysiological Dormancy',
@@ -38,8 +36,7 @@
       germ_min_temp: 10,
       exam_external: 'Coat soft, papery texture. Seed feels relatively light for its size. Surface lacks any glossy sheen. No surface cracking or damage visible.',
       exam_water: 'Seeds take up water gradually. Mild swelling observed after 24h. No dramatic surface changes.',
-      exam_cross: 'Embryo small, undifferentiated. Cotyledons rudimentary, not filling seed cavity. Substantial endosperm surrounds the embryo.',
-      hint: 'Complex dormancy. May require sequential warm then cold treatment.'
+      exam_cross: 'Embryo small, undifferentiated. Cotyledons rudimentary, not filling seed cavity. Substantial endosperm surrounds the embryo.'
     },
     PY: {
       label: 'Physical Dormancy',
@@ -47,8 +44,7 @@
       germ_min_temp: 10,
       exam_external: 'Coat very hard, smooth, glossy. Resists fingernail pressure firmly. Uniform surface with no obvious entry points. Hilum may be recessed.',
       exam_water: 'Seeds remain at surface, floating. No visible swelling after 24h. Surface appearance and weight unchanged.',
-      exam_cross: 'Embryo well-formed. Cotyledons fill the seed cavity. Internal tissues appear mature and intact. Endosperm minimal or absent.',
-      hint: 'Physical barrier must be breached. Scarification required.'
+      exam_cross: 'Embryo well-formed. Cotyledons fill the seed cavity. Internal tissues appear mature and intact. Endosperm minimal or absent.'
     },
     PY_PD: {
       label: 'Combinational Dormancy (PY+PD)',
@@ -56,8 +52,7 @@
       germ_min_temp: 10,
       exam_external: 'Coat hard, smooth, glossy. Resists scratching and fingernail pressure. Solid weight for its size. Hilum recessed or plugged.',
       exam_water: 'Seeds remain at surface with no swelling after 24h. Coat and surface appearance unchanged.',
-      exam_cross: 'Embryo fully formed. Cotyledons well-developed, filling the seed cavity. Internal tissues appear mature. Endosperm minimal.',
-      hint: 'Both physical and physiological barriers present. Scarify first, then stratify.'
+      exam_cross: 'Embryo fully formed. Cotyledons well-developed, filling the seed cavity. Internal tissues appear mature. Endosperm minimal.'
     }
   };
 
