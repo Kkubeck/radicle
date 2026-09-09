@@ -536,7 +536,8 @@ function leafSummary(data) {
     sow_day:avgSow, water_freq:avgFreq, water_amount:avgAmt,
     avg_days:Math.round(avgD), success_rate:Math.round(avgR),
     n:data.length,
-    taxa:data.map(function(d){return d.taxon;})
+    taxa:data.map(function(d){return d.taxon;}),
+    taxon_ids:data.map(function(d){return d.taxon_id;})
   };
 }
 
@@ -801,6 +802,50 @@ self.onmessage = function(e) {
     return '<span class="dc-badge dc-'+dc.replace('_','-')+'">'+dc+'</span>';
   }
 
+  // --- Identity masking -------------------------------------------------
+  // The simulator runs over all 40 taxa, but the player must not see the
+  // identity or dormancy class of a lot they have not correctly identified.
+  // Ship's records come back online per-lot as determinations are confirmed.
+  function identifiedTaxonIds() {
+    try {
+      if (!window.RadicleGame) return {};
+      var st = RadicleGame.load();
+      var ids = {};
+      Object.keys(st.packets || {}).forEach(function(k) {
+        var p = st.packets[k];
+        if (p && p.identified && p.id_correct) ids[p.taxon_id] = true;
+      });
+      return ids;
+    } catch (e) { return {}; }
+  }
+
+  var REDACTED = '<span style="color:#555;">--</span>';
+
+  function maskTaxon(r, known) {
+    return known[r.taxon_id] ? '<em>' + r.taxon + '</em>' : 'Seed Lot #' + r.taxon_id;
+  }
+  function maskFamily(r, known) {
+    return known[r.taxon_id] ? r.family : REDACTED;
+  }
+  function maskClass(r, known) {
+    return known[r.taxon_id] ? dcBadge(r.dormancy_class) : REDACTED;
+  }
+
+  // Tree leaves are reached via a path that states the dormancy class, so an
+  // unidentified lot cannot be named here even by lot number: that would leak
+  // its class. Name only confirmed lots; report the remainder as a count.
+  function leafTaxaLabel(s) {
+    var known = identifiedTaxonIds();
+    var named = [], hidden = 0;
+    (s.taxon_ids || []).forEach(function(id, i) {
+      if (known[id]) named.push(s.taxa[i]); else hidden++;
+    });
+    var parts = [];
+    if (named.length) parts.push('<em>' + named.join('</em>, <em>') + '</em>');
+    if (hidden) parts.push('<span style="color:#555;">' + hidden + ' unidentified lot' + (hidden > 1 ? 's' : '') + '</span>');
+    return parts.join(', ');
+  }
+
   var currentMode = 'omni';
 
   var PRESETS = {
@@ -933,13 +978,14 @@ self.onmessage = function(e) {
       +'<th onclick="window.sortTable(\'success_rate\')">Success</th>'
       +'</tr></thead><tbody>';
 
+    var known=identifiedTaxonIds();
     sorted.forEach(function(r) {
       var s=r.best_strategy;
       var rc=r.avg_days>=350?'failed-row':r.avg_days<90?'good-row':r.avg_days<180?'':'warn-row';
       html+='<tr class="'+rc+'">'
-        +'<td><em>'+r.taxon+'</em></td>'
-        +'<td>'+r.family+'</td>'
-        +'<td>'+dcBadge(r.dormancy_class)+'</td>'
+        +'<td>'+maskTaxon(r,known)+'</td>'
+        +'<td>'+maskFamily(r,known)+'</td>'
+        +'<td>'+maskClass(r,known)+'</td>'
         +'<td>'+compSeqLabel(s)+'</td>'
         +'<td>'+(s?dayToMonth(s.sow_day):'?')+'</td>'
         +'<td>'+(s?'every '+s.water_freq+'d +'+s.water_amount+'%':'?')+'</td>'
@@ -975,7 +1021,7 @@ self.onmessage = function(e) {
       +'<div class="tree-leaf-row"><strong>Sow:</strong> '+dayToMonth(s.sow_day)+'</div>'
       +'<div class="tree-leaf-row"><strong>Water:</strong> every '+s.water_freq+'d, +'+s.water_amount+'% per watering</div>'
       +'<div class="tree-perf">'+s.avg_days+'d avg to 50% germination &bull; '+s.success_rate+'% runs succeeded</div>'
-      +'<div class="tree-leaf-taxa">'+s.taxa.join(', ')+'</div>'
+      +'<div class="tree-leaf-taxa">'+leafTaxaLabel(s)+'</div>'
       +'</div>';
     return html;
   }
@@ -1093,9 +1139,10 @@ self.onmessage = function(e) {
       +'<th>Avg Days</th><th>Correct ID</th><th>Seeds Exam</th><th>Labor Use</th>'
       +'</tr></thead><tbody>';
 
+    var knownC = identifiedTaxonIds();
     results.forEach(function(r) {
       if (r.skipped) {
-        html += '<tr class="skipped-row"><td colspan="7"><em>'+r.taxon+'</em> — skipped (bench limit)</td></tr>';
+        html += '<tr class="skipped-row"><td colspan="7">'+maskTaxon(r,knownC)+' — skipped (bench limit)</td></tr>';
         return;
       }
       var rc = r.avg_days >= meta.timeLimit ? 'failed-row' : r.avg_days < 90 ? 'good-row' : r.avg_days < 180 ? '' : 'warn-row';
@@ -1103,9 +1150,9 @@ self.onmessage = function(e) {
         ? '<span class="class-ok">'+r.correct_pct+'%</span>'
         : '<span class="class-fail">'+r.correct_pct+'%</span>';
       html += '<tr class="'+rc+'">'
-        +'<td><em>'+r.taxon+'</em></td>'
-        +'<td>'+r.family+'</td>'
-        +'<td>'+dcBadge(r.dormancy_class)+'</td>'
+        +'<td>'+maskTaxon(r,knownC)+'</td>'
+        +'<td>'+maskFamily(r,knownC)+'</td>'
+        +'<td>'+maskClass(r,knownC)+'</td>'
         +'<td>'+(r.avg_days>=meta.timeLimit?'timeout':r.avg_days+'d')+'</td>'
         +'<td>'+correctSpan+'</td>'
         +'<td>'+r.seeds_exam+'</td>'
