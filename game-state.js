@@ -757,15 +757,24 @@
 
     var correct = guessGenus.toLowerCase().trim() === pkt.genus.toLowerCase().trim();
     pkt.identified = true;
+    pkt.id_correct = correct;
 
     if (correct) {
       state.score.genus_correct++;
       state.log.push({ day: state.day, text: pkt.id + ': Specimen identified as ' + pkt.taxon + '. CORRECT.' });
       return { success: true, correct: true, msg: 'MATCH CONFIRMED.\n\nSpecimen: ' + pkt.taxon + '\nFamily: ' + pkt.family + '\nDormancy: ' + (DORMANCY[pkt.dormancy_class] || {}).label + '\n\nRecommended treatment: ' + pkt.treatment };
-    } else {
-      state.log.push({ day: state.day, text: pkt.id + ': Identification attempt (' + guessGenus + '). INCORRECT. Actual: ' + pkt.genus + '.' });
-      return { success: true, correct: false, msg: 'MISMATCH.\n\nYour guess: ' + guessGenus + '\nActual genus: ' + pkt.genus + '\nSpecimen: ' + pkt.taxon + '\nFamily: ' + pkt.family + '\n\nRecommended treatment: ' + pkt.treatment };
     }
+    // Failed determination confirms family only. Genus, species and treatment stay
+    // withheld: ship's records are intact at family level, corrupted below it.
+    state.log.push({ day: state.day, text: pkt.id + ': Determination rejected (' + guessGenus + '). Family confirmed: ' + pkt.family + '.' });
+    return {
+      success: true, correct: false,
+      msg: 'DETERMINATION REJECTED.\n\n' +
+        'Your guess: ' + guessGenus + '\n\n' +
+        'Cross-reference failed at genus level. Ship\'s records remain corrupted below family.\n\n' +
+        'Family confirmed: ' + pkt.family + '\n\n' +
+        'Genus and species records unrecoverable for this lot.'
+    };
   }
 
   // --- CSV parser (for taxa.csv) ---

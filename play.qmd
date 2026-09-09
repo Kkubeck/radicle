@@ -419,8 +419,10 @@ format: html
       html += ' | Sorted: ' + (pkt.sorted ? 'YES' : 'NO');
       if (pkt.scarified_count > 0) html += ' | Scarified: ' + pkt.scarified_count;
       html += '<div class="pkt-info">';
-      if (pkt.identified) {
+      if (pkt.identified && pkt.id_correct) {
         html += 'IDENTIFIED: ' + pkt.taxon + ' (' + pkt.family + ') -- ' + (RadicleGame.DORMANCY[pkt.dormancy_class] || {}).label;
+      } else if (pkt.identified) {
+        html += 'Determination rejected | Family: ' + pkt.family + ' | Genus: UNRECOVERABLE';
       } else {
         html += 'Specimen: UNKNOWN | Label: DEGRADED | Manifest: CORRUPTED';
       }
