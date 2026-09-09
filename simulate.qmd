@@ -1,5 +1,6 @@
 ---
 title: "Radicle — Simulation Lab"
+format: html
 ---
 
 <style>
@@ -184,111 +185,26 @@ select.preset-select { background: #1a1a1a; border: 1px solid #444; color: #ccc;
 <script type="text/plain" id="sim-worker-src">
 
 // Monthly temperature profiles (ARGUS telemetry 2022-2024, copied from game-state.js)
-var MP = {
-  warm_bench: [
-    {mean:6.7,min:4.6,max:13.2},{mean:7.7,min:4.2,max:15.9},
-    {mean:10.4,min:5.0,max:21.5},{mean:11.4,min:5.7,max:22.0},
-    {mean:17.1,min:9.7,max:29.1},{mean:19.6,min:12.5,max:31.1},
-    {mean:22.9,min:15.2,max:34.1},{mean:21.9,min:15.6,max:31.9},
-    {mean:18.1,min:12.6,max:27.7},{mean:13.5,min:8.9,max:22.3},
-    {mean:8.0,min:4.7,max:15.5},{mean:6.7,min:4.4,max:11.9}
-  ],
-  biodome: [
-    {mean:4.5,min:1.5,max:9.0},{mean:4.1,min:1.3,max:8.0},
-    {mean:6.2,min:2.6,max:11.3},{mean:8.0,min:3.9,max:13.6},
-    {mean:12.9,min:8.3,max:19.1},{mean:15.5,min:11.0,max:21.6},
-    {mean:19.1,min:13.9,max:25.3},{mean:18.8,min:14.3,max:24.4},
-    {mean:15.5,min:11.5,max:20.9},{mean:11.2,min:7.6,max:16.3},
-    {mean:5.4,min:2.6,max:9.2},{mean:4.4,min:2.0,max:7.6}
-  ],
-  outside: [
-    {mean:5.6,min:3.7,max:8.1},{mean:5.9,min:3.6,max:9.0},
-    {mean:7.6,min:4.8,max:11.7},{mean:9.1,min:5.8,max:13.3},
-    {mean:14.0,min:10.2,max:18.9},{mean:16.6,min:12.8,max:21.5},
-    {mean:18.5,min:14.8,max:22.9},{mean:20.0,min:16.2,max:24.9},
-    {mean:16.9,min:13.5,max:21.5},{mean:12.5,min:9.7,max:16.9},
-    {mean:6.9,min:4.7,max:10.2},{mean:6.0,min:4.0,max:8.8}
-  ],
-  fridge: [
-    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
-    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
-    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
-    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
-    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0},
-    {mean:4.0,min:3.0,max:5.0},{mean:4.0,min:3.0,max:5.0}
-  ]
-};
-
-var DIM = [31,28,31,30,31,30,31,31,30,31,30,31];
+// --- Biology model ----------------------------------------------------
+// Supplied by dormancy-engine.js, loaded via importScripts() prepended to
+// this worker at construction. Do NOT redefine the model here: a second
+// copy silently drifts from the game the player actually plays.
+var _E = self.DormancyEngine;
 
 var DCFG = {
-  PD:    {prob:0.08, minTemp:3},
-  MD:    {prob:0.10, minTemp:10},
-  MPD:   {prob:0.05, minTemp:10},
-  PY:    {prob:0.12, minTemp:10},
-  PY_PD: {prob:0.08, minTemp:10}
+  PD:    {prob:_E.DORMANCY.PD.germ_prob,    minTemp:_E.DORMANCY.PD.germ_min_temp},
+  MD:    {prob:_E.DORMANCY.MD.germ_prob,    minTemp:_E.DORMANCY.MD.germ_min_temp},
+  MPD:   {prob:_E.DORMANCY.MPD.germ_prob,   minTemp:_E.DORMANCY.MPD.germ_min_temp},
+  PY:    {prob:_E.DORMANCY.PY.germ_prob,    minTemp:_E.DORMANCY.PY.germ_min_temp},
+  PY_PD: {prob:_E.DORMANCY.PY_PD.germ_prob, minTemp:_E.DORMANCY.PY_PD.germ_min_temp}
 };
-
-var MDECAY = {fridge:2, warm_bench:4, biodome:5, outside:7};
 
 var METHODS = ['mechanical','hot_water','acid'];
 
-// Seeded hash (same as game-state.js)
-function wr(s) {
-  var x = Math.sin(s*127.1+311.7)*43758.5453;
-  return x - Math.floor(x);
-}
-
-function dtmf(doy) {
-  var d = Math.max(1,Math.min(doy,365)), cum=0;
-  for (var m=0; m<12; m++) {
-    if (d<=cum+DIM[m]) return {m:m, f:(d-cum-0.5)/DIM[m]};
-    cum+=DIM[m];
-  }
-  return {m:11, f:1.0};
-}
-
-function getTemp(comp, doy, wseed) {
-  var sd = (wseed||0) + doy*997;
-  var mf = dtmf(doy);
-  var ps = MP[comp] || MP.warm_bench;
-  var p0 = ps[mf.m], p1 = ps[(mf.m+1)%12];
-  var t = Math.max(0,Math.min(1,mf.f));
-  var pm = p0.mean+(p1.mean-p0.mean)*t;
-  var pn = p0.min+(p1.min-p0.min)*t;
-  var px = p0.max+(p1.max-p0.max)*t;
-  var r = (wr(sd)+wr(sd+1e5)+wr(sd+2e5)+wr(sd+3e5))/4;
-  var z = (r-0.5)*3.46;
-  var sigma = (px-pn)/5;
-  return Math.min(px+1, Math.max(pn-1, pm+z*sigma));
-}
-
-function chillUnits(temp) {
-  if (temp<0)   return 0;
-  if (temp<1.5) return 0.5;
-  if (temp<=7)  return 1.0;
-  if (temp<=13) return 0.5;
-  if (temp<=16) return 0;
-  return -0.5;
-}
-
-// Scarification outcome (mirrors game-state.js scarifySeeds logic)
-function scarify(method, intensity, n) {
-  var sv, pm;
-  if (method==='mechanical') {
-    sv = intensity<=3?0.95:intensity<=6?0.85:intensity<=8?0.70:0.40;
-    pm = intensity<=2?0.2:intensity<=5?0.6:0.9;
-  } else if (method==='hot_water') {
-    sv = intensity<=3?0.95:intensity<=6?0.80:intensity<=8?0.50:0.15;
-    pm = intensity<=2?0.1:intensity<=5?0.5:0.85;
-  } else {
-    sv = intensity<=3?0.90:intensity<=6?0.75:intensity<=8?0.55:0.20;
-    pm = intensity<=2?0.3:intensity<=6?0.7:0.95;
-  }
-  var surviving = Math.round(n*sv);
-  var permeable = Math.round(surviving*pm);
-  return {surviving:surviving, permeable:permeable};
-}
+function getTemp(comp, doy, wseed) { return _E.getEnvironment(comp, doy, wseed).temp; }
+var chillUnits = _E.computeChillUnits;
+// Both call sites are guarded to PY / PY_PD, so isPY is always true here.
+function scarify(method, intensity, n) { return _E.scarifyOutcome(method, intensity, n, true); }
 
 function sampleStrategy(dc, warmReq) {
   var s = {};
@@ -409,7 +325,7 @@ function simRun(taxon, strat, wseed) {
     // Moisture EMA
     pot.mi=pot.mi*0.9 + pot.moist*0.1;
     // Moisture decay
-    pot.moist=Math.max(0, pot.moist-(MDECAY[comp]||4));
+    pot.moist=Math.max(0, pot.moist-_E.getMoistureDecay(comp));
 
     // Seed death from moisture extremes
     var liveSeeds=pot.alive-pot.germ-pot.dead;
@@ -651,7 +567,7 @@ function constrainedTrial(taxon, params, wseed) {
     effChill=(warmReq>0)?pot.chillPW:pot.chill;
     chillMet=chillReq===0||effChill>=chillReq;
     pot.mi=pot.mi*0.9+pot.moist*0.1;
-    pot.moist=Math.max(0,pot.moist-(MDECAY[comp]||4));
+    pot.moist=Math.max(0,pot.moist-_E.getMoistureDecay(comp));
 
     var live=pot.alive-pot.germ-pot.dead;
     if (live<=0) break;
@@ -802,6 +718,15 @@ self.onmessage = function(e) {
     return '<span class="dc-badge dc-'+dc.replace('_','-')+'">'+dc+'</span>';
   }
 
+  // The worker runs from a blob URL, which has an opaque origin, so a relative
+  // importScripts() path is not reliably resolvable. Resolve to an absolute
+  // same-origin URL against the document base and prepend it to the source.
+  function buildWorkerSrc() {
+    var engineUrl = new URL('dormancy-engine.js', document.baseURI).href;
+    return 'importScripts(' + JSON.stringify(engineUrl) + ');\n' +
+           document.getElementById('sim-worker-src').textContent;
+  }
+
   // --- Identity masking -------------------------------------------------
   // The simulator runs over all 40 taxa, but the player must not see the
   // identity or dormancy class of a lot they have not correctly identified.
@@ -895,7 +820,7 @@ self.onmessage = function(e) {
       document.getElementById('prog-done').textContent='0';
       document.getElementById('progress-bar').style.width='0%';
 
-      var workerSrc=document.getElementById('sim-worker-src').textContent;
+      var workerSrc=buildWorkerSrc();
       var blob=new Blob([workerSrc],{type:'application/javascript'});
       if (simWorker) simWorker.terminate();
       simWorker=new Worker(URL.createObjectURL(blob));
@@ -1075,7 +1000,7 @@ self.onmessage = function(e) {
 
     function doRun(taxa) {
       var filtered = taxa.filter(function(t){return filterDCs.indexOf(t.dormancy_class)>=0;});
-      var workerSrc = document.getElementById('sim-worker-src').textContent;
+      var workerSrc = buildWorkerSrc();
       var blob = new Blob([workerSrc],{type:'application/javascript'});
       if (simWorker) simWorker.terminate();
       simWorker = new Worker(URL.createObjectURL(blob));
