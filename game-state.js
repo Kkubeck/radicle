@@ -280,11 +280,18 @@
     var scarified = pkt.scarified_count >= seedCount;
     if (scarified) pkt.scarified_count -= seedCount;
 
+    // Replicate number is issued per packet and never reused, so discarding one
+    // replicate does not renumber its siblings. Splitting a lot across
+    // treatments is the point of the exercise; the labels have to stay stable
+    // for the comparison to mean anything.
+    pkt.rep_counter = (pkt.rep_counter || 0) + 1;
+
     state.pots[potId] = {
       id: potId,
       packet_id: packetId,
       taxon_id: pkt.taxon_id,
       taxon: pkt.taxon,
+      replicate: pkt.rep_counter,
       dormancy_class: pkt.dormancy_class,
       chill_days_req: pkt.chill_days_req,
       warm_days_req: pkt.warm_days_req,
@@ -321,6 +328,8 @@
       success: true,
       pot_id: potId,
       msg: 'Sown ' + seedCount + ' seeds in ' + potId + '\n' +
+        'Seed Lot #' + pkt.taxon_id + ', replicate ' + repLabel(pkt.rep_counter) +
+          ' (from ' + packetId + ')\n' +
         'Compartment: ' + getCompartmentLabel(compartment) + '\n' +
         'Media: ' + media + '\n' +
         'Depth: ' + (light ? 'surface (light exposed)' : depth + 'mm') + '\n' +
@@ -678,6 +687,12 @@
     return { success: true, packetId: pktId, seedCount: seedCount };
   }
 
+  // Replicates read as A, B, C. Past 26 the raw number is clearer than AA.
+  function repLabel(n) {
+    if (!n || n < 1) return '?';
+    return n <= 26 ? String.fromCharCode(64 + n) : String(n);
+  }
+
   // --- Pot relocation ---
   // Moving between compartments is the physical act of stratification: the
   // simulator already assumes pots move through a warm -> cold -> post-chill
@@ -807,6 +822,7 @@
     resetGame: resetGame,
     validateGame: validateGame,
     getSignal: getSignal,
+    repLabel: repLabel,
     getCompartmentTemp: getCompartmentTemp,
     getEnvironment: getEnvironment,
     getEnvironmentEvent: getEnvironmentEvent,

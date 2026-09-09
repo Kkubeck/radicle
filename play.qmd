@@ -546,9 +546,40 @@ format: html
       container.innerHTML = '<div style="color: var(--radicle-dim);">No active pots. Sow seeds to begin monitoring.</div>';
       return;
     }
-    var html = '';
+    // Group by seed lot so replicates of one lot sit together and can be read
+    // against each other. Splitting a lot across treatments is the experiment;
+    // scattered pots make the comparison impossible to see.
+    var lots = {};
     potIds.forEach(function(id) {
       var pot = state.pots[id];
+      var key = (pot.taxon_id === undefined || pot.taxon_id === null) ? 'unknown' : pot.taxon_id;
+      if (!lots[key]) lots[key] = [];
+      lots[key].push(pot);
+    });
+    var lotKeys = Object.keys(lots).sort(function(a, b) {
+      if (a === 'unknown') return 1;
+      if (b === 'unknown') return -1;
+      return Number(a) - Number(b);
+    });
+
+    var html = '';
+    lotKeys.forEach(function(key) {
+      var group = lots[key].sort(function(a, b) { return (a.replicate || 0) - (b.replicate || 0); });
+      var site = '';
+      if (taxaData && key !== 'unknown') {
+        for (var t = 0; t < taxaData.length; t++) {
+          if (taxaData[t].id === Number(key)) { site = taxaData[t].collection_site || ''; break; }
+        }
+      }
+      html += '<div style="margin: 0.9rem 0 0.3rem; padding-bottom: 0.2rem; border-bottom: 1px solid #222;">';
+      html += '<span style="color: var(--radicle-green); font-size: 0.85rem;">'
+           +  (key === 'unknown' ? 'Unattributed pots' : 'Seed Lot #' + key) + '</span>';
+      html += '<span style="color: var(--radicle-dim); font-size: 0.75rem;"> | ' + group.length
+           +  (group.length === 1 ? ' replicate' : ' replicates') + '</span>';
+      if (site) html += '<br><span style="color: var(--radicle-dim); font-size: 0.7rem;">' + site + '</span>';
+      html += '</div>';
+
+      group.forEach(function(pot) {
       var signal = RadicleGame.getSignal(pot);
       var moistureColor = pot.moisture > 85 ? '#ff6666' : pot.moisture < 20 ? '#ff3333' : pot.moisture >= 40 ? '#33ff33' : '#ffb000';
       var statusClass = pot.status === 'failed' ? ' failed' : pot.status === 'germinated' ? ' germinated' : pot.status === 'germinating' ? ' germinating' : '';
@@ -556,6 +587,7 @@ format: html
       html += '<div class="pot-card' + statusClass + '">';
       html += '<div>';
       html += '<span style="color: var(--radicle-amber);">' + pot.id + '</span>';
+      html += ' <span style="color: var(--radicle-green);">rep ' + RadicleGame.repLabel(pot.replicate) + '</span>';
       html += ' | ' + RadicleGame.getCompartmentLabel(pot.compartment);
       html += ' | Day ' + pot.day_sown;
       html += '<br><span style="font-size: 0.75rem; color: var(--radicle-dim);">';
@@ -583,6 +615,7 @@ format: html
       html += '</div>';
       html += '</div>';
       html += '</div>';
+      });
     });
     container.innerHTML = html;
   }
