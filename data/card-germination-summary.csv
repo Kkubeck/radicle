@@ -1,0 +1,36 @@
+taxon,sowings,first_sowing,last_sowing,median_days,min_days,max_days,treatments_recorded,never_tested_otherwise,treatment_mix
+Allium beesianum,3,1998-02-05,2010-02-04,50,46,468,0,TRUE,none recorded=3
+Anthemis cretica,3,1995-02-01,2009-02-02,19,7,348,0,TRUE,none recorded=3
+Arctostaphylos uva-ursi,3,2009-07-24,2010-10-08,377,265,550,2,FALSE,none recorded=1;scarify=1;soak=1
+Arnica montana,3,1981-12-09,2023-11-29,54,32,88,1,TRUE,none recorded=2;coldframe=1
+COTONEASTER,4,1986-05-29,2007-05-01,307,161,516,2,FALSE,coldframe=3;warm+cold=1
+Calochortus eurycarpus,3,2007-03-01,2009-01-27,448,399,448,0,TRUE,none recorded=3
+Calochortus luteus,3,1984-04-09,1987-11-13,15,15,98,1,TRUE,coldframe=3
+Centaurea cyanus,3,1983-03-07,1989-02-08,16,14,43,1,TRUE,coldframe=2;none recorded=1
+Clematis,5,1986-11-14,2003-11-05,248,110,516,1,TRUE,coldframe=3;none recorded=2
+Dianthus superbus,3,1996-02-01,2005-04-06,18,11,33,1,TRUE,none recorded=2;cold=1
+Digitalis purpurea,4,1989-02-13,2024-12-06,8,7,67,1,TRUE,none recorded=3;coldframe=1
+Dryas integrifolia,4,1983-12-16,1985-12-03,53,52,55,1,TRUE,coldframe=4
+Edraianthus graminifolius,3,1995-02-01,2021-02-10,54,21,91,0,TRUE,none recorded=3
+Erigeron sp.,4,1985-05-01,1989-02-13,69,5,216,1,TRUE,coldframe=3;none recorded=1
+Erythronium oregonum,3,1985-03-12,1998-11-10,153,28,258,2,FALSE,none recorded=1;coldframe=1;cold=1
+Fritillaria latifolia,3,2000-01-12,2003-11-06,423,148,448,0,TRUE,none recorded=3
+GENTIANA,4,1992-02-04,2008-02-08,101,66,145,0,TRUE,none recorded=4
+Garrya fremontii,3,1981-12-14,2023-11-17,116,80,154,1,TRUE,cold=2;none recorded=1
+Iris hartwegii,3,2008-12-19,2008-12-19,118,118,118,0,TRUE,none recorded=3
+Lilium formosanum,3,1984-03-19,2002-03-04,43,36,51,1,TRUE,coldframe=2;none recorded=1
+Meconopsis betonicifolia,4,1983-03-10,1993-12-01,88,47,324,1,TRUE,coldframe=3;none recorded=1
+NARCISSUS,3,1996-01-03,1996-01-03,393,386,446,0,TRUE,none recorded=3
+Penstemon,4,1985-01-09,2013-03-05,33,10,243,1,TRUE,coldframe=2;none recorded=2
+Penstemon fruticosus,4,1990-01-08,2015-02-12,93,52,241,1,TRUE,none recorded=3;cold=1
+Primula sp.,4,1989-11-10,1995-12-12,39,31,53,0,TRUE,none recorded=4
+RHEUM,11,1984-11-08,1993-01-14,38,36,109,1,TRUE,coldframe=10;none recorded=1
+Rhodochiton atrosanguineum,4,2005-02-03,2010-02-05,10,7,12,0,TRUE,none recorded=4
+Rhododendron kesangiae,3,1988-02-12,2008-10-02,22,17,25,0,TRUE,none recorded=3
+Rhododendron sp.,16,1982-03-05,2009-11-05,25,11,44,0,TRUE,none recorded=16
+Sorbus,4,1983-06-06,1990-06-14,27,7,92,3,FALSE,coldframe=1;cold=1;none recorded=1;warm+cold=1
+Sorbus megalocarpa,3,1988-11-08,2006-11-02,56,50,109,1,TRUE,none recorded=2;coldframe=1
+Thalictrum sp.,3,2006-11-02,2011-01-04,159,99,186,0,TRUE,none recorded=3
+VITIS,3,1982-03-05,1983-11-07,59,52,179,1,TRUE,none recorded=2;cold=1
+Watsonia pillansii,3,1999-02-03,2006-02-01,19,19,20,0,TRUE,none recorded=3
+null,3,1983-03-01,2006-11-01,234,136,1217,0,TRUE,none recorded=3

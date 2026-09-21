@@ -21,3 +21,8 @@ images/
 *~
 
 /.quarto/
+
+# stray build artefacts
+__pycache__/
+search.json
+simulate_files/

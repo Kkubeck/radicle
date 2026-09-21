@@ -112,7 +112,7 @@ Most Asteraceae have non-deep PD, but the character of that dormancy varies:
 
 - *Helianthus maximiliani* (Maximilian Sunflower): Type 2 non-deep PD -- temperature range expands from high to low as dormancy is released. Seeds mature in autumn, after-ripen through winter, and are cued to germinate when temperatures drop to the appropriate range. The alternating temperature protocol (30/15C day/night) mimics natural temperature fluctuation and promotes germination. ~56 days cold.
 - *Helianthus petiolaris* (Plains Sunflower): Similar type 2 PD, lighter at ~42 days cold.
-- *Liatris ligulistylis* (Rocky Mountain Blazing Star): Unusually deep PD for Asteraceae at ~150 days cold. Reflects its high plains/montane adaptation where winters are reliably long. After cold stratification, germinate at 18-21C.
+- *Liatris ligulistylis* (Rocky Mountain Blazing Star): 60-90 days cold (Baskin & Baskin 2004; USDA FS technical notes), then germinate at 18-21C. The game carries 90, the top of that range, for its high plains and montane adaptation. An earlier draft of this review said ~150 days and called it unusually deep for Asteraceae; verification did not support that and `data/taxa.csv` was corrected on 2026-09-08.
 
 ### Ranunculaceae -- Aquilegia, Enemion, Pulsatilla, Delphinium
 
@@ -251,7 +251,7 @@ The eight levels of MPD (from Baskin & Baskin 2004) represent progressively more
 
 **Media:** Moist medium (damp vermiculite, peat, or sand) in a sealed container or bag. Seeds should be moist but not waterlogged. Check periodically for mold and premature germination.
 
-**Duration:** From the taxa.csv range: 14 days (Geranium, after-ripening component) to 180 days (Acer glabrum). Most PD species fall in the 30-90 day range. MPD species with complex requirements can need 120+ days for the cold phase alone.
+**Duration:** From the taxa.csv range: 14 days (*Geranium carolinianum*, after-ripening component) to 135 days (*Acer pennsylvanicum*). Most PD species fall in the 30-90 day range. MPD species with complex requirements can need 120+ days for the cold phase alone.
 
 **What's happening:** Cold stratification promotes GA biosynthesis and sensitivity while reducing ABA levels and sensitivity. The embryo becomes increasingly capable of completing germination at normal temperatures. After-ripening (dry cold storage) achieves similar results for some non-deep PD species.
 
@@ -388,12 +388,12 @@ Cold stratification required; no embryo development issue; no coat barrier.
 |-------|-----------|-------|
 | *Acer saccharum* | 72 | Non-deep to intermediate; germinates cool |
 | *Acer pennsylvanicum* | 90-180 | Variable; test at 90 first |
-| *Acer glabrum* | 180 | Deeper requirement; don't shortcut |
+| *Acer glabrum* | 120 | Literature 60-120 (USDA WPSM 2008; Dirr & Heuser 2009); game uses the top of the range |
 | *Asclepias tuberosa* | 60 | Remove silk; warm germination |
 | *Asclepias viridiflora* | 30 | Lighter requirement |
 | *Helianthus maximiliani* | 56 | Alternating temps help; type 2 PD |
 | *Helianthus petiolaris* | 42 | Same pattern, lighter |
-| *Liatris ligulistylis* | 150 | Unusually deep for Asteraceae |
+| *Liatris ligulistylis* | 90 | Literature 60-90; game uses the top of the range |
 
 ### MD -- Morphological Dormancy (7 taxa)
 No stratification required; embryo growth in warm/moist conditions.
