@@ -450,6 +450,35 @@ format: html
     </div>
     <div id="ff-result" style="margin-top: 0.6rem; font-size: 0.85rem; color: var(--radicle-amber); min-height: 1.2em;"></div>
   </details>
+  <details style="margin-top: 0.5rem;">
+    <summary style="cursor: pointer; color: var(--radicle-dim); font-size: 0.85rem; user-select: none;">Run the Clock</summary>
+    <div style="margin-top: 0.8rem;">
+      <div class="signal-label" style="margin-bottom: 0.3rem;">Halt on event</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+        <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          <input type="checkbox" id="halt-germination" checked>
+          <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Germination</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          <input type="checkbox" id="halt-failure" checked>
+          <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Failure</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          <input type="checkbox" id="halt-moisture">
+          <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Moisture stress</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          <input type="checkbox" id="halt-season">
+          <span style="color: var(--radicle-green); font-family: 'Courier New', monospace; font-size: 0.75rem;">Seasonal turn</span>
+        </label>
+      </div>
+      <div style="display: flex; gap: 0.6rem; margin-top: 0.8rem; align-items: center;">
+        <button class="advance-btn" id="run-btn" onclick="runClock()">Run &gt;&gt;</button>
+        <button class="advance-btn" id="stop-btn" onclick="stopClock()" style="display:none;">Stop</button>
+      </div>
+      <div id="run-event-log" style="margin-top: 0.6rem; font-size: 0.85rem; color: var(--radicle-amber); min-height: 2em; white-space: pre-wrap;"></div>
+    </div>
+  </details>
 </div>
 
 <!-- Notebook Panel -->
@@ -1202,6 +1231,109 @@ format: html
     }
     return count;
   }
+
+  // --- Run the Clock ---
+  // Timer handle and watering counter for the run-clock feature.
+  var runTimer = null;
+  var runDayCounter = 0;
+
+  // Advance one day at a time on a ~50ms timer so the player sees time pass.
+  // Uses the same watering regime inputs as Fast Forward (interval + amount).
+  // Reuses the segTick green-pulse on the chronometer readout for each tick.
+  // Halts automatically when a day produces an event whose kind the player
+  // has checked in the halt policy; surfaces which events caused the halt.
+  window.runClock = function() {
+    if (runTimer) return;
+    if (!window.RadicleGame) return;
+    runDayCounter = 0;
+    document.getElementById('run-btn').style.display = 'none';
+    document.getElementById('stop-btn').style.display = '';
+    document.getElementById('run-event-log').textContent = 'Running...';
+
+    function tick() {
+      var state = RadicleGame.load();
+      if (state.day >= missionDays()) {
+        stopClock();
+        document.getElementById('run-event-log').textContent = 'Mission complete. Day ' + state.day + '.';
+        return;
+      }
+
+      runDayCounter++;
+
+      // Apply watering on the same schedule as Fast Forward.
+      var interval = parseInt(document.getElementById('ff-interval').value, 10);
+      var amount   = parseInt(document.getElementById('ff-amount').value,   10) || 25;
+      if (interval > 0 && runDayCounter % interval === 0) {
+        var pids = Object.keys(state.pots || {});
+        for (var pi = 0; pi < pids.length; pi++) {
+          var pot = state.pots[pids[pi]];
+          if (pot && pot.status !== 'failed' && pot.status !== 'complete') {
+            RadicleGame.waterPot(state, pids[pi], amount);
+          }
+        }
+      }
+
+      var events = RadicleGame.advanceDay(state, 1);
+      RadicleGame.save(state);
+      refreshAll();
+
+      // Pulse the chronometer readout green for each tick, matching advanceDay().
+      var live = document.querySelectorAll('.chrono-readout .seg-live');
+      live.forEach(function(n) { n.style.color = 'var(--radicle-green)'; });
+      setTimeout(function() {
+        live.forEach(function(n) { n.style.color = ''; });
+      }, 200);
+
+      // Build halt kind set from checked checkboxes.
+      var haltKinds = [];
+      if (document.getElementById('halt-germination') && document.getElementById('halt-germination').checked) {
+        haltKinds.push('germination');
+        haltKinds.push('strong_germination');
+      }
+      if (document.getElementById('halt-failure') && document.getElementById('halt-failure').checked) {
+        haltKinds.push('failure');
+      }
+      if (document.getElementById('halt-moisture') && document.getElementById('halt-moisture').checked) {
+        haltKinds.push('moisture_stress');
+      }
+      if (document.getElementById('halt-season') && document.getElementById('halt-season').checked) {
+        haltKinds.push('season');
+      }
+
+      // Check whether any event from today matches a halt kind.
+      var haltTexts = [];
+      for (var e = 0; e < events.length; e++) {
+        if (haltKinds.indexOf(events[e].kind) !== -1) {
+          haltTexts.push(events[e].text);
+        }
+      }
+
+      if (haltTexts.length > 0) {
+        stopClock();
+        document.getElementById('run-event-log').textContent =
+          'Halted: day ' + state.day + '.\n' + haltTexts.join('\n');
+        return;
+      }
+
+      runTimer = setTimeout(tick, 50);
+    }
+
+    runTimer = setTimeout(tick, 50);
+  };
+
+  window.stopClock = function() {
+    if (runTimer) {
+      clearTimeout(runTimer);
+      runTimer = null;
+    }
+    document.getElementById('run-btn').style.display = '';
+    document.getElementById('stop-btn').style.display = 'none';
+    var logEl = document.getElementById('run-event-log');
+    if (logEl && logEl.textContent === 'Running...') {
+      var state = window.RadicleGame ? RadicleGame.load() : null;
+      logEl.textContent = state ? 'Stopped at day ' + state.day + '.' : 'Stopped.';
+    }
+  };
 
   // Init on load
   updateCalendar();

@@ -325,7 +325,16 @@
       dormancy_broken: false,
       germinated_count: 0,
       dead_count: 0,
-      status: 'dormant'
+      status: 'dormant',
+      // Per-pot event history: bounded ring of {day, kind, text}, capped at 60 entries.
+      // Populated by advanceDay() for events a person at the bench could observe.
+      // Phase 2 debrief screen reads this array directly.
+      pot_events: [],
+      // Moisture zone and signal string from the previous day's end state.
+      // Seeded here so the first advanceDay call detects real transitions, not
+      // a spurious "change" from undefined to the initial value.
+      moisture_zone: 'ok',
+      last_signal: 'MONITORING'
     };
 
     pkt.seed_remaining -= seedCount;
@@ -537,45 +546,146 @@
     }
   }
 
+  // Classify pot moisture as 'dry', 'wet', or 'ok'.
+  // Thresholds match the stress-death ranges in checkGermination.
+  function potMoistureZone(moisture) {
+    if (moisture < 20) return 'dry';
+    if (moisture > 85) return 'wet';
+    return 'ok';
+  }
+
+  // Append an event to a pot's bounded history (max 60 entries).
+  function potEventPush(pot, evt) {
+    if (!pot.pot_events) pot.pot_events = [];
+    pot.pot_events.push(evt);
+    if (pot.pot_events.length > 60) pot.pot_events.shift();
+  }
+
   // --- Advance Day ---
+  // Returns a flat array of {day, pot_id, kind, text} events across all days
+  // advanced. pot_id is null for global events (season). Each event is also
+  // pushed to state.log; pot-specific events additionally go to pot.pot_events.
+  // Callers that only checked events.length still work: the shape is a superset
+  // of the old {day, text} form.
+  //
+  // Observable event kinds (report what is visible at the bench only):
+  //   germination, failure, strong_germination,
+  //   moisture_stress, moisture_recovery, signal_change, season.
+  // NEVER name dormancy class, chill units, MPD phase, scarification outcome,
+  // or the next protocol step. Those leak hidden game information
+  // (design invariants 3-5).
   function advanceDay(state, days) {
     days = days || 1;
-    var events = [];
+    var allEvents = [];
+
     for (var d = 0; d < days; d++) {
       if (state.day >= ENGINE.MISSION_DAYS) break;
       state.day++;
+
+      // Per-day event list: collected here so logging can write one "no changes"
+      // entry on quiet days without tracking per-pot counters.
+      var dayEvts = [];
+
+      // Seasonal turn: read season from the record position, not elapsed day
+      // count, so the display and the event agree on which season we are in.
+      // First advance on a save initialises current_season without an event.
+      var cal = ENGINE.dayToCalendar(state.day, state.weather_seed);
+      var nowSeason = cal.season;
+      if (!state.current_season) {
+        state.current_season = nowSeason;
+      } else if (nowSeason !== state.current_season) {
+        state.current_season = nowSeason;
+        dayEvts.push({ day: state.day, pot_id: null, kind: 'season',
+          text: nowSeason + ' begins. Month strip advanced.' });
+      }
 
       var potIds = Object.keys(state.pots);
       for (var i = 0; i < potIds.length; i++) {
         var pot = state.pots[potIds[i]];
         var prevGerm = pot.germinated_count;
         var prevStatus = pot.status;
+
+        // Migration: per-pot observational fields introduced in Phase 1.
+        // Defaults derived from current state prevent spurious transition events
+        // on the first advance of an old save.
+        if (!pot.pot_events) pot.pot_events = [];
+        if (!pot.moisture_zone) pot.moisture_zone = potMoistureZone(pot.moisture);
+        if (pot.last_signal === undefined) pot.last_signal = getSignal(pot);
+
+        var prevZone = pot.moisture_zone;
+        var prevSig  = pot.last_signal;
+
         checkGermination(pot, state.day, state.weather_seed, state);
         pot.day_last_checked = state.day;
 
+        // Moisture zone transition. In simplified-watering mode moisture is
+        // held at 55% and the zone never changes, so events only fire in real
+        // watering mode.
+        var nowZone = potMoistureZone(pot.moisture);
+        pot.moisture_zone = nowZone;
+        if (nowZone !== prevZone) {
+          var mText;
+          if (nowZone === 'dry') {
+            mText = pot.id + ': Surface drying. Moisture critically low.';
+          } else if (nowZone === 'wet') {
+            mText = pot.id + ': Substrate saturated.';
+          } else {
+            mText = pot.id + ': Moisture returned to acceptable range.';
+          }
+          var mEvt = { day: state.day, pot_id: pot.id,
+            kind: (nowZone !== 'ok') ? 'moisture_stress' : 'moisture_recovery',
+            text: mText };
+          dayEvts.push(mEvt);
+          potEventPush(pot, mEvt);
+        }
+
+        // Signal string transition (the readout visible at the bench).
+        var nowSig = getSignal(pot);
+        pot.last_signal = nowSig;
+        if (nowSig !== prevSig) {
+          var sigEvt = { day: state.day, pot_id: pot.id, kind: 'signal_change',
+            text: pot.id + ': Signal: ' + nowSig + '.' };
+          dayEvts.push(sigEvt);
+          potEventPush(pot, sigEvt);
+        }
+
         if (pot.germinated_count > prevGerm) {
           if (!pot.first_germ_day) pot.first_germ_day = state.day;
-          var newGerm = pot.germinated_count - prevGerm;
-          state.score.germinations += newGerm;
-          events.push({ day: state.day, text: pot.id + ': ' + newGerm + ' seed' + (newGerm > 1 ? 's' : '') + ' germinated! (' + pot.germinated_count + '/' + pot.seed_count + ' total)' });
+          var ng = pot.germinated_count - prevGerm;
+          state.score.germinations += ng;
+          var gEvt = { day: state.day, pot_id: pot.id, kind: 'germination',
+            text: pot.id + ': ' + ng + ' seed' + (ng > 1 ? 's' : '') + ' germinated. (' + pot.germinated_count + '/' + pot.seed_count + ' total)' };
+          dayEvts.push(gEvt);
+          potEventPush(pot, gEvt);
         }
         if (pot.status === 'failed' && prevStatus !== 'failed') {
-          events.push({ day: state.day, text: pot.id + ': All seeds lost. Pot failed.' });
+          var fEvt = { day: state.day, pot_id: pot.id, kind: 'failure',
+            text: pot.id + ': All seeds lost. Pot failed.' };
+          dayEvts.push(fEvt);
+          potEventPush(pot, fEvt);
         }
         if (pot.status === 'germinated' && prevStatus !== 'germinated') {
-          events.push({ day: state.day, text: pot.id + ': STRONG GERMINATION. Over 50% emerged.' });
+          var sgEvt = { day: state.day, pot_id: pot.id, kind: 'strong_germination',
+            text: pot.id + ': Strong germination. Over 50% emerged.' };
+          dayEvts.push(sgEvt);
+          potEventPush(pot, sgEvt);
         }
       }
 
-      if (events.length === 0) {
+      // Write to state.log. Quiet days get one "no changes" entry.
+      if (dayEvts.length === 0) {
         state.log.push({ day: state.day, text: 'Day advanced. No changes observed.' });
       } else {
-        for (var e = 0; e < events.length; e++) {
-          state.log.push(events[e]);
+        for (var le = 0; le < dayEvts.length; le++) {
+          state.log.push({ day: dayEvts[le].day, text: dayEvts[le].text });
         }
       }
+
+      for (var ae = 0; ae < dayEvts.length; ae++) {
+        allEvents.push(dayEvts[ae]);
+      }
     }
-    return events;
+    return allEvents;
   }
 
   // --- Signal (pot status indicator) ---
