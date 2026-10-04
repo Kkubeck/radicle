@@ -26,12 +26,12 @@ format:
       dark: cyborg
     css: styles.css
     include-after-body:
-      text: '<script src="climate-record.js"></script><script src="dormancy-engine.js"></script><script src="game-state.js"></script><script src="hide-readonly.js"></script><script src="crew-sidebar.js"></script>'
+      text: '<script src="climate-record.js"></script><script src="dormancy-engine.js"></script><script src="game-state.js"></script><script src="debrief-view.js"></script><script src="hide-readonly.js"></script><script src="crew-sidebar.js"></script>'
   live-html:
     theme:
       dark: cyborg
     css: styles.css
     include-after-body:
-      text: '<script src="climate-record.js"></script><script src="dormancy-engine.js"></script><script src="game-state.js"></script><script src="hide-readonly.js"></script><script src="crew-sidebar.js"></script>'
+      text: '<script src="climate-record.js"></script><script src="dormancy-engine.js"></script><script src="game-state.js"></script><script src="debrief-view.js"></script><script src="hide-readonly.js"></script><script src="crew-sidebar.js"></script>'
 
 engine: knitr

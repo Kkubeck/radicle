@@ -871,7 +871,28 @@
       // 40 is a different treatment from one that sat on the bench all season.
       placements: [{ day: pot.day_sown, compartment: pot.compartment }],
       note: '',
-      outcome: null
+      outcome: null,
+      // Identity and requirements, sealed at sow time because the taxa array is
+      // passed in per call and never stored in state: once the packet is
+      // returned there is no other way back to the binomial. The mission-end
+      // debrief runs long after packets are gone.
+      //
+      // NAMED `hidden` ON PURPOSE. Everything here is the answer the game is
+      // asking the player for. It may only reach the UI through lotDebrief,
+      // which checks the lot is closed first. Rendering any of it off a trial
+      // row rebuilds the September leak shape: the data model was always
+      // correct, the leak was always a helpful annotation on the view.
+      hidden: {
+        taxon: pkt.taxon,
+        genus: pkt.genus,
+        family: pkt.family,
+        dormancy_class: pkt.dormancy_class,
+        dormancy_level: pkt.dormancy_level || 'not specified',
+        treatment: pkt.treatment,
+        chill_days_req: pkt.chill_days_req || 0,
+        warm_days_req: pkt.warm_days_req || 0,
+        needs_scarification: pkt.needs_scarification === true
+      }
     };
   }
 
@@ -997,6 +1018,28 @@
       trial.outcome = trialOutcome(state, trial);
       trial.outcome.live = false;
       trial.outcome.discarded_day = state.day;
+      // `delete state.pots[potId]` below takes pot.pot_events with it. The
+      // debrief is the whole point of having kept that history, so copy it
+      // across now or there is nothing left to read.
+      trial.events = (pot.pot_events || []).slice();
+      // Delivered chill and warm units are already in trial.outcome, and
+      // movePot quotes them to the player on every relocation, so they are not
+      // secret and are not duplicated here. `hidden` stays strictly the answer
+      // key: identity, requirements, and whether the block actually lifted.
+      //
+      // MERGE, never assign. A bare `trial.hidden = {...}` would wipe the
+      // binomial recordTrial sealed at sow time and leave the lot debrief with
+      // a requirement and nothing to attach it to.
+      if (!trial.hidden) trial.hidden = {};
+      trial.hidden.dormancy_broken = pot.dormancy_broken === true;
+      // Requirements normally arrive from recordTrial. Saves predating that
+      // have none, so read them off the pot while it is still here: after the
+      // delete below they are unrecoverable.
+      if (trial.hidden.chill_days_req === undefined) {
+        trial.hidden.chill_days_req = pot.chill_days_req || 0;
+        trial.hidden.warm_days_req = pot.warm_days_req || 0;
+        trial.hidden.needs_scarification = pot.needs_scarification === true;
+      }
     }
     delete state.pots[potId];
     state.log.push({ day: state.day, text: pot.id + ': discarded. ' + pot.germinated_count + ' germinated, ' + living + ' viable seed discarded.' });
@@ -1031,6 +1074,256 @@
         (treatedLost > 0 ? treatedLost + ' treated seed could not be returned and is lost.\n' : '') +
         'Holding ' + lotsHeld(state) + ' of ' + ENGINE.MAX_CONCURRENT_LOTS + ' lots.'
     };
+  }
+
+  // --- Debrief ------------------------------------------------------------
+  // Two tiers, because a lot is sown as several replicates and they are
+  // discarded one at a time. Revealing the requirement when the first pot goes
+  // would hand the player the answer for every sibling still on the bench, and
+  // split-lot trialling is the core teaching mechanic (invariant 10). So:
+  //
+  //   trialDebrief  fires on every discard. Observational only: what you did,
+  //                 what you saw, what came of it. Every figure in it is one
+  //                 the player could have written down standing at the bench.
+  //   lotDebrief    the reveal. Earned by closing the LOT, not a pot: the
+  //                 identification attempt is spent and no pots of that lot
+  //                 are left. Mission end opens every lot.
+  //
+  // Invariants 1-5 live or die in these two functions. trialDebrief must never
+  // name the taxon, the family, the class, a requirement, or a next step.
+
+  // Replicate labels sort as letters, so compare the labels rather than the
+  // raw counter: discarding B leaves A and C, and A then C is the order the
+  // player's own notes are in.
+  function sortByReplicate(a, b) {
+    if (a.replicate === b.replicate) return 0;
+    return a.replicate < b.replicate ? -1 : 1;
+  }
+
+  function trialDebrief(state, potId) {
+    ensureTrials(state);
+    var trial = state.trials[potId];
+    if (!trial) return { success: false, msg: 'No trial recorded for ' + potId + '.' };
+
+    var out = trial.outcome || trialOutcome(state, trial) || {};
+    var closedDay = (out.discarded_day === undefined) ? state.day : out.discarded_day;
+
+    // Other replicates of the same lot, as the player's own comparison. Their
+    // treatment and result are things the player chose and can already see on
+    // the bench; nothing here is new information.
+    var siblings = [];
+    Object.keys(state.trials).forEach(function(id) {
+      if (id === potId) return;
+      var t = state.trials[id];
+      if (String(t.taxon_id) !== String(trial.taxon_id)) return;
+      var o = t.outcome || trialOutcome(state, t) || {};
+      var place = (t.placements && t.placements.length)
+        ? getCompartmentLabel(t.placements[t.placements.length - 1].compartment) : null;
+      siblings.push({
+        pot_id: t.pot_id,
+        replicate: repLabel(t.replicate),
+        scarified: t.scarified === true,
+        compartment: place,
+        chill_days: o.chill_days || 0,
+        germ_pct: (o.germ_pct === undefined) ? null : o.germ_pct,
+        days_to_first: (o.days_to_first === undefined) ? null : o.days_to_first,
+        still_running: !!o.live
+      });
+    });
+    siblings.sort(sortByReplicate);
+
+    return {
+      success: true,
+      tier: 'trial',
+      pot_id: trial.pot_id,
+      lot_label: 'Seed Lot #' + trial.taxon_id,
+      taxon_id: trial.taxon_id,
+      replicate: repLabel(trial.replicate),
+      sow_day: trial.sow_day,
+      closed_day: closedDay,
+      days_held: closedDay - trial.sow_day,
+      treatment: {
+        seed_count: trial.seed_count,
+        scarified: trial.scarified === true,
+        media: trial.media,
+        depth: trial.depth,
+        light: trial.light
+      },
+      placements: (trial.placements || []).map(function(p) {
+        return { day: p.day, compartment: getCompartmentLabel(p.compartment) };
+      }),
+      // Delivered units only. movePot already quotes these on every relocation.
+      exposure: { chill_days: out.chill_days || 0, warm_days: out.warm_days || 0 },
+      outcome: {
+        germinated: out.germinated || 0,
+        dead: out.dead || 0,
+        still_viable: out.alive || 0,
+        germ_pct: out.germ_pct || 0,
+        days_to_first: (out.days_to_first === undefined) ? null : out.days_to_first
+      },
+      // Verbatim. Every one of these strings was already displayed live at the
+      // bench on the day it fired, so replaying them discloses nothing new.
+      timeline: (trial.events || []).slice(),
+      siblings: siblings,
+      note: trial.note || '',
+      hypothesis: (state.lot_notes || {})[trial.taxon_id] || ''
+    };
+  }
+
+  // Is the book closed on this lot? Both conditions, or the mission is over.
+  // An unspent identification attempt is the whole reason to withhold: the
+  // player can still be asked the question, so they must not be told.
+  function lotClosed(state, taxonId) {
+    if (state.day >= ENGINE.MISSION_DAYS) return { closed: true, reason: 'mission_end' };
+    // taxon_id arrives as a CSV string in some paths and a number in others, so
+    // every comparison in the debrief coerces both sides. A silent mismatch
+    // here would report a lot as closed while its pots were still growing.
+    var key = String(taxonId);
+    var attempted = !!(state.identified_taxa || {})[key];
+    if (!attempted) return { closed: false, reason: 'not_identified' };
+    var potsLeft = Object.keys(state.pots || {}).filter(function(id) {
+      return String(state.pots[id].taxon_id) === key;
+    });
+    if (potsLeft.length > 0) {
+      return { closed: false, reason: 'pots_remain', pots: potsLeft };
+    }
+    return { closed: true, reason: 'lot_closed' };
+  }
+
+  // Where a single trial and the lot's actual requirement parted company.
+  // Ordered by what forecloses the rest: an impermeable coat makes every later
+  // step irrelevant, and chill cannot start counting until the warm phase is
+  // finished, so report the earliest binding failure rather than all of them.
+  function trialDivergence(trial) {
+    var h = trial.hidden || {};
+    var o = trial.outcome || {};
+    var germ = o.germinated || 0;
+    if (germ > 0) {
+      return { day: o.first_germ_day || null, verdict: 'worked',
+        text: 'This replicate worked. ' + germ + ' of ' + (o.seed_count || trial.seed_count) + ' germinated.' };
+    }
+    if (h.needs_scarification && trial.scarified !== true) {
+      return { day: trial.sow_day, verdict: 'coat',
+        text: 'Sown on day ' + trial.sow_day + ' without scarification. The coat stayed impermeable, so the seed never took up water and nothing that followed could reach the embryo.' };
+    }
+    if ((h.warm_days_req || 0) > 0 && (o.warm_days || 0) < h.warm_days_req) {
+      return { day: null, verdict: 'warm',
+        text: 'Warm phase incomplete: ' + (o.warm_days || 0) + ' of ' + h.warm_days_req +
+              ' warm-days. Chill does not begin to count until it finishes, so the cold this pot did get was spent on nothing.' };
+    }
+    if ((h.chill_days_req || 0) > 0 && (o.chill_days || 0) < h.chill_days_req) {
+      return { day: null, verdict: 'chill',
+        text: 'Chill shortfall: ' + (o.chill_days || 0) + ' of ' + h.chill_days_req +
+              ' chill-days accumulated. Closed ' + (h.chill_days_req - (o.chill_days || 0)) + ' short.' };
+    }
+    if (h.dormancy_broken) {
+      return { day: null, verdict: 'other',
+        text: 'Dormancy was broken and nothing came up. The block was elsewhere: temperature, moisture, or the seed itself.' };
+    }
+    return { day: null, verdict: 'unclear',
+      text: 'No single requirement was obviously unmet. Worth comparing against the other replicates.' };
+  }
+
+  function lotDebrief(state, taxonId) {
+    ensureTrials(state);
+    taxonId = String(taxonId);
+    var gate = lotClosed(state, taxonId);
+    if (!gate.closed) {
+      // Deliberately vague. Even the reason is phrased so it carries no
+      // biology: "pots remain" says nothing about what they need.
+      var msg = (gate.reason === 'not_identified')
+        ? 'Seed Lot #' + taxonId + ' has not been identified yet. Make the determination first.'
+        : 'Seed Lot #' + taxonId + ' still has ' + gate.pots.length + ' pot' +
+          (gate.pots.length > 1 ? 's' : '') + ' on the bench. Close the lot to open its debrief.';
+      return { success: false, available: false, reason: gate.reason, msg: msg };
+    }
+
+    var trials = [];
+    Object.keys(state.trials).forEach(function(id) {
+      if (String(state.trials[id].taxon_id) === taxonId) trials.push(state.trials[id]);
+    });
+    if (!trials.length) {
+      return { success: false, available: false, reason: 'no_trials',
+        msg: 'Nothing was ever sown from Seed Lot #' + taxonId + '.' };
+    }
+
+    // Identity comes off any trial: recordTrial sealed the same values on all
+    // of them, and saves predating that seal have no identity to show.
+    var h = null;
+    for (var i = 0; i < trials.length; i++) {
+      if (trials[i].hidden && trials[i].hidden.taxon) { h = trials[i].hidden; break; }
+    }
+
+    var idRec = (state.identified_taxa || {})[taxonId] || null;
+    var cls = h ? h.dormancy_class : null;
+    var clsLabel = (cls && DORMANCY[cls]) ? DORMANCY[cls].label : null;
+
+    var rows = trials.map(function(t) {
+      var o = t.outcome || trialOutcome(state, t) || {};
+      return {
+        pot_id: t.pot_id,
+        replicate: repLabel(t.replicate),
+        sow_day: t.sow_day,
+        seed_count: t.seed_count,
+        scarified: t.scarified === true,
+        chill_days: o.chill_days || 0,
+        warm_days: o.warm_days || 0,
+        germinated: o.germinated || 0,
+        germ_pct: o.germ_pct || 0,
+        divergence: trialDivergence(t)
+      };
+    });
+    rows.sort(sortByReplicate);
+
+    var best = rows.reduce(function(a, r) { return r.germ_pct > a.germ_pct ? r : a; }, rows[0]);
+
+    return {
+      success: true,
+      available: true,
+      tier: 'lot',
+      reason: gate.reason,
+      taxon_id: taxonId,
+      identification: idRec ? { guessed: idRec.guess, correct: !!idRec.correct } : null,
+      // The reveal.
+      answer: h ? {
+        taxon: h.taxon,
+        genus: h.genus,
+        family: h.family,
+        dormancy_class: cls,
+        dormancy_class_label: clsLabel,
+        dormancy_level: h.dormancy_level,
+        treatment: h.treatment,
+        chill_days_req: h.chill_days_req || 0,
+        warm_days_req: h.warm_days_req || 0,
+        needs_scarification: h.needs_scarification === true
+      } : null,
+      trials: rows,
+      best_replicate: best ? best.replicate : null,
+      hypothesis: (state.lot_notes || {})[taxonId] || ''
+    };
+  }
+
+  // Lots with at least one trial, flagged by whether their debrief is open.
+  // The notebook needs the locked ones listed too, or a player cannot tell a
+  // lot they never sowed from one whose book is simply still open.
+  function debriefIndex(state) {
+    ensureTrials(state);
+    var seen = {};
+    Object.keys(state.trials).forEach(function(id) {
+      var t = state.trials[id];
+      if (!seen[t.taxon_id]) seen[t.taxon_id] = { taxon_id: t.taxon_id, trials: 0 };
+      seen[t.taxon_id].trials++;
+    });
+    return Object.keys(seen).map(function(tid) {
+      var gate = lotClosed(state, tid);
+      return {
+        taxon_id: tid,
+        lot_label: 'Seed Lot #' + tid,
+        trials: seen[tid].trials,
+        available: gate.closed,
+        reason: gate.reason
+      };
+    }).sort(function(a, b) { return parseInt(a.taxon_id) - parseInt(b.taxon_id); });
   }
 
   // --- Session ---
@@ -1129,6 +1422,10 @@
     getTrialsByLot: getTrialsByLot,
     setTrialNote: setTrialNote,
     setLotNote: setLotNote,
+    trialDebrief: trialDebrief,
+    lotDebrief: lotDebrief,
+    lotClosed: lotClosed,
+    debriefIndex: debriefIndex,
     getCompartmentTemp: getCompartmentTemp,
     getEnvironment: getEnvironment,
     getEnvironmentEvent: getEnvironmentEvent,

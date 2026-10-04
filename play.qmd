@@ -327,6 +327,9 @@ format: html
   </div>
   <div id="potList">No active pots. Sow seeds to begin monitoring.</div>
   <div class="result-box" id="potActionResult" style="margin-top: 0.8rem;">Use <strong>Move to...</strong> to relocate a pot between compartments; accumulated chill and warm days travel with it. <strong>Discard</strong> clears a pot off the bench.</div>
+  <!-- Trial debrief, written here when a pot is discarded. Observational only:
+       the reveal lives in the Lab Notebook and waits for the lot to close. -->
+  <div id="potDebrief" style="margin-top: 0.8rem;"></div>
 </div>
 
 <!-- IDENTIFY STATION -->
@@ -805,6 +808,17 @@ format: html
     var result = RadicleGame.discardPot(state, potId);
     if (result.success) RadicleGame.save(state);
     setResult('potActionResult', result.msg);
+    // The debrief is read AFTER discardPot, which is what froze the outcome and
+    // copied pot_events onto the trial. Reading it before would see a live pot
+    // and an empty event list.
+    var dbr = document.getElementById('potDebrief');
+    if (dbr) {
+      if (result.success && window.RadicleDebrief) {
+        dbr.innerHTML = RadicleDebrief.renderTrial(RadicleGame.trialDebrief(state, potId));
+      } else {
+        dbr.innerHTML = '';
+      }
+    }
     renderPots();
     renderStatus();
     renderCompartmentOptions();

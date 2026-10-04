@@ -139,3 +139,143 @@ h1, h2, h3 {
   margin: 0.5rem 0;
   filter: sepia(0.15) contrast(1.1);
 }
+
+/* --- Debrief --------------------------------------------------------------
+   One column, card stack. Built phone-first because a debrief is a reading
+   surface: it works at 390px without a media query, which the dense trial
+   tables beside it do not. Keep it that way. */
+
+.dbr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 44rem;
+}
+
+.dbr-head {
+  border-left: 3px solid var(--radicle-amber);
+  padding: 0.4rem 0 0.4rem 0.7rem;
+}
+.dbr-head-reveal { border-left-color: var(--radicle-green); }
+.dbr-head-lot {
+  color: var(--radicle-amber);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+.dbr-binomial {
+  color: var(--radicle-green);
+  font-size: 1.15rem;
+  font-style: italic;
+  margin-top: 0.15rem;
+}
+.dbr-head-sub {
+  color: var(--radicle-dim);
+  font-size: 0.75rem;
+  margin-top: 0.15rem;
+}
+
+.dbr-card {
+  background: var(--radicle-panel);
+  border: 1px solid #1f1f1f;
+  padding: 0.6rem 0.75rem;
+}
+.dbr-card.dbr-locked { border-style: dashed; border-color: var(--radicle-dim); }
+.dbr-card-title {
+  color: var(--radicle-amber);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.45rem;
+}
+
+.dbr-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.18rem 0;
+  font-size: 0.82rem;
+  border-bottom: 1px solid #161616;
+}
+.dbr-row:last-child { border-bottom: none; }
+.dbr-label { color: var(--radicle-dim); flex: 0 0 auto; }
+.dbr-value { color: #ccc; text-align: right; }
+.dbr-dim { color: var(--radicle-dim); }
+
+.dbr-empty {
+  color: var(--radicle-dim);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.dbr-quote {
+  color: #ccc;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  border-left: 2px solid #2a2a2a;
+  padding-left: 0.6rem;
+}
+.dbr-foot {
+  color: var(--radicle-dim);
+  font-size: 0.72rem;
+  font-style: italic;
+  padding: 0.2rem 0.1rem;
+}
+
+.dbr-timeline { list-style: none; margin: 0; padding: 0; }
+.dbr-ev {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  padding: 0.16rem 0;
+  border-left: 2px solid #222;
+  padding-left: 0.55rem;
+  color: #aaa;
+}
+.dbr-ev-day { color: var(--radicle-dim); flex: 0 0 2.6rem; }
+.dbr-ev-germination,
+.dbr-ev-strong_germination { border-left-color: var(--radicle-green); color: #cfc; }
+.dbr-ev-failure { border-left-color: #a33; color: #daa; }
+.dbr-ev-moisture_stress { border-left-color: var(--radicle-amber); color: #dc9; }
+
+.dbr-sibs { display: flex; flex-direction: column; gap: 0.3rem; }
+.dbr-sib { display: flex; gap: 0.5rem; font-size: 0.78rem; }
+.dbr-sib-rep {
+  flex: 0 0 1.4rem;
+  color: var(--radicle-amber);
+  text-align: center;
+  border: 1px solid #2a2a2a;
+}
+.dbr-sib-body { color: #aaa; }
+
+.dbr-correct { color: var(--radicle-green); font-size: 0.85rem; }
+.dbr-wrong { color: var(--radicle-amber); font-size: 0.85rem; }
+
+.dbr-trial {
+  border-left: 3px solid #2a2a2a;
+  padding: 0.35rem 0 0.45rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.dbr-trial:last-child { margin-bottom: 0; }
+.dbr-trial-head { font-size: 0.82rem; color: #ccc; }
+.dbr-trial-nums { font-size: 0.75rem; color: var(--radicle-dim); margin: 0.12rem 0; }
+.dbr-trial-verdict { font-size: 0.8rem; color: #bbb; line-height: 1.45; }
+.dbr-verdict-worked { border-left-color: var(--radicle-green); }
+.dbr-verdict-coat { border-left-color: #a33; }
+.dbr-verdict-chill,
+.dbr-verdict-warm { border-left-color: var(--radicle-amber); }
+
+/* Debrief index in the Lab Notebook */
+.dbr-index { display: flex; flex-direction: column; gap: 0.25rem; }
+.dbr-index-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #1f1f1f;
+  background: var(--radicle-panel);
+}
+.dbr-index-item.open { cursor: pointer; border-color: #2f4f2f; }
+.dbr-index-item.open:hover { border-color: var(--radicle-green); }
+.dbr-index-item.locked { color: var(--radicle-dim); border-style: dashed; }
+.dbr-index-state { color: var(--radicle-dim); font-size: 0.72rem; }
+.dbr-index-item.open .dbr-index-state { color: var(--radicle-green); }

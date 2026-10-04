@@ -489,10 +489,14 @@ format: html
   </div>
   <div class="notebook-tabs">
     <button class="nb-tab active" id="nbtab-trials" onclick="setNotebookView('trials')">Trials</button>
+    <button class="nb-tab" id="nbtab-debriefs" onclick="setNotebookView('debriefs')">Debriefs</button>
     <button class="nb-tab" id="nbtab-log" onclick="setNotebookView('log')">Day Log</button>
   </div>
   <div id="notebookTrials">
     <div style="color: var(--radicle-dim);">No trials yet. Sow a pot to begin recording.</div>
+  </div>
+  <div id="notebookDebriefs" style="display: none;">
+    <div style="color: var(--radicle-dim);">No lots closed yet.</div>
   </div>
   <div id="notebookEntries" style="display: none;">
     <div style="color: var(--radicle-dim);">No entries yet. Your actions will be logged here as you play.</div>
@@ -865,15 +869,63 @@ format: html
 
   window.setNotebookView = function(view) {
     notebookView = view;
-    var t = document.getElementById('notebookTrials');
-    var l = document.getElementById('notebookEntries');
-    if (t) t.style.display = view === 'trials' ? '' : 'none';
-    if (l) l.style.display = view === 'log' ? '' : 'none';
-    var tt = document.getElementById('nbtab-trials');
-    var lt = document.getElementById('nbtab-log');
-    if (tt) tt.classList.toggle('active', view === 'trials');
-    if (lt) lt.classList.toggle('active', view === 'log');
-    if (view === 'trials') updateTrials(); else updateNotebook();
+    var panes = { trials: 'notebookTrials', debriefs: 'notebookDebriefs', log: 'notebookEntries' };
+    var tabs  = { trials: 'nbtab-trials',   debriefs: 'nbtab-debriefs',   log: 'nbtab-log' };
+    Object.keys(panes).forEach(function(v) {
+      var el = document.getElementById(panes[v]);
+      if (el) el.style.display = (v === view) ? '' : 'none';
+      var tb = document.getElementById(tabs[v]);
+      if (tb) tb.classList.toggle('active', v === view);
+    });
+    if (view === 'trials') updateTrials();
+    else if (view === 'debriefs') updateDebriefs();
+    else updateNotebook();
+  };
+
+  // --- Debriefs view -----------------------------------------------------
+  // Index of every lot that was ever sown, flagged open or locked. Locked ones
+  // are listed deliberately: without them a player cannot tell a lot whose
+  // book is merely still open from one they never sowed at all. The reason text
+  // comes from game-state and carries no biology.
+  var openDebrief = null;
+
+  function updateDebriefs() {
+    var container = document.getElementById('notebookDebriefs');
+    if (!container || !window.RadicleGame) return;
+    var state = RadicleGame.load();
+    var index = RadicleGame.debriefIndex(state);
+
+    if (!index.length) {
+      container.innerHTML = '<div style="color: var(--radicle-dim);">' +
+        'No lots sown yet. A debrief opens once a lot is identified and its last pot is off the bench.</div>';
+      return;
+    }
+
+    var html = '<div class="dbr-index">';
+    index.forEach(function(it) {
+      var state_text = it.available
+        ? 'open'
+        : (it.reason === 'not_identified' ? 'not identified' : 'pots on bench');
+      html += '<div class="dbr-index-item ' + (it.available ? 'open' : 'locked') + '"' +
+        (it.available ? ' onclick="toggleDebrief(\'' + it.taxon_id + '\')"' : '') + '>' +
+        '<span>' + it.lot_label + ' <span class="dbr-index-state">&middot; ' +
+          it.trials + ' trial' + (it.trials > 1 ? 's' : '') + '</span></span>' +
+        '<span class="dbr-index-state">' + state_text + (it.available ? ' &raquo;' : '') + '</span>' +
+        '</div>';
+      if (it.available && String(openDebrief) === String(it.taxon_id)) {
+        html += '<div style="margin: 0.4rem 0 0.8rem 0;">' +
+          (window.RadicleDebrief
+            ? RadicleDebrief.renderLot(RadicleGame.lotDebrief(state, it.taxon_id))
+            : '') + '</div>';
+      }
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  window.toggleDebrief = function(taxonId) {
+    openDebrief = (String(openDebrief) === String(taxonId)) ? null : taxonId;
+    updateDebriefs();
   };
 
   function esc(s) {
