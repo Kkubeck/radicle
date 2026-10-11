@@ -46,6 +46,16 @@
     return base;
   }
 
+  // Draw a viability fraction for a taxon using the game's seeded PRNG so that
+  // the same save seed plus the same taxon always yields the same number.
+  // Uses ENGINE.weatherRand, which is the existing sin-hash already used for
+  // deterministic weather; do not introduce a second PRNG.
+  function drawViability(taxon, weatherSeed) {
+    var vMin = (typeof taxon.viability_min === 'number') ? taxon.viability_min : 0.60;
+    var vMax = (typeof taxon.viability_max === 'number') ? taxon.viability_max : 0.95;
+    return vMin + ENGINE.weatherRand((weatherSeed || 0) + (taxon.id || 0) * 9973) * (vMax - vMin);
+  }
+
   // Backward-compatible wrapper: returns temp as a number (weatherSeed=0 gives repeatable default)
   function getCompartmentTemp(compartment, day) {
     return getEnvironment(compartment, day, 0).temp;
@@ -162,7 +172,7 @@
         total_seed: seedCount,
         seed_remaining: seedCount,
         sorted: false,
-        viable_pct: 0.6 + Math.random() * 0.35,
+        viable_pct: drawViability(t, state.weather_seed),
         scarified_count: 0,
         morphology: generateMorphology(t.dormancy_class, t.family),
         identified: false
@@ -743,6 +753,8 @@
         obj[headers[j]] = vals[j];
       }
       if (obj.id) obj.id = parseInt(obj.id);
+      if (obj.viability_min !== undefined) obj.viability_min = parseFloat(obj.viability_min);
+      if (obj.viability_max !== undefined) obj.viability_max = parseFloat(obj.viability_max);
       rows.push(obj);
     }
     return rows;
@@ -805,7 +817,7 @@
       total_seed: seedCount,
       seed_remaining: seedCount,
       sorted: false,
-      viable_pct: 0.6 + Math.random() * 0.35,
+      viable_pct: drawViability(taxon, state.weather_seed),
       scarified_count: 0,
       morphology: generateMorphology(taxon.dormancy_class, taxon.family),
       identified: false
