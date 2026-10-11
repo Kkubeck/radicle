@@ -237,6 +237,13 @@
   function renderSidebar() {
     var sidebar = document.getElementById('crewSidebar');
     if (!sidebar) return;
+    // Every render rebuilds the panel with innerHTML, so a half-typed name
+    // would be thrown away. Collapsing the drawer and picking an avatar both
+    // re-render, and both are ordinary things to do mid-typing, so carry the
+    // pending text across the rebuild instead of losing it.
+    var pendingEl = document.getElementById('crewNameInput') ||
+                    document.getElementById('crewEditName');
+    var pendingName = pendingEl ? pendingEl.value : null;
     var state = getCrewState();
     var bench = {};
     try {
@@ -267,6 +274,7 @@
       ].join('\n');
       var input = document.getElementById('crewNameInput');
       if (input) {
+        if (pendingName !== null) input.value = pendingName;
         input.addEventListener('keydown', function(e) {
           if (e.key === 'Enter') window._crewRegister();
         });
@@ -317,6 +325,9 @@
         achHTML,
         '</div>'
       ].join('\n');
+
+      var editInput = document.getElementById('crewEditName');
+      if (editInput && pendingName !== null) editInput.value = pendingName;
     }
   }
 
@@ -329,7 +340,13 @@
 
   window._crewRegister = function() {
     var input = document.getElementById('crewNameInput');
-    if (!input || !input.value.trim()) return;
+    if (!input) return;
+    if (!input.value.trim()) {
+      // Returning in silence reads as a dead button. Say what is missing.
+      input.placeholder = 'Name required to register';
+      input.focus();
+      return;
+    }
     var state = getCrewState();
     state.name = input.value.trim();
     state.avatar = state.avatar || 'botanist';
