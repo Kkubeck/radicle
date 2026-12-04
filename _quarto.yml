@@ -10,6 +10,8 @@ project:
     - "data/*.csv"
     - "images/*.png"
     - "images/*.jpeg"
+    - "minigames/seed-cleaning/seed-cleaning.js"
+    - "minigames/seed-cleaning/seed-cleaning.css"
 
 website:
   title: "Radicle"
@@ -19,6 +21,8 @@ website:
         href: bench.qmd
       - text: "Mission Board"
         href: seed-table.qmd
+      - text: "Minigames"
+        href: minigames.qmd
 
 format:
   html:

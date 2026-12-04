@@ -26,3 +26,6 @@ images/
 __pycache__/
 search.json
 simulate_files/
+
+# Timestamped local backups
+*.bak-*

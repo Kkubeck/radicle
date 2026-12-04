@@ -1,0 +1,84 @@
+---
+title: "Minigames"
+format: html
+---
+
+Bench for minigames under development. Each one simulates a physical task for a
+minute or two and hands a record of what the player did back to the host game.
+Nothing here is graded, and no minigame reveals the biological truth of a lot.
+
+## Seed cleaning
+
+Screen the lot first, then winnow what the screen retained, then decide what the
+surviving fractions are worth. The sieve separates on narrowest cross-section
+against the aperture. The air column separates on frontal area over mass, which
+is why pushing the airflow too high starts carrying sound seed away with the
+chaff.
+
+Drag the tray sideways to shake it. Arrow keys also work: left and right shake,
+up and down set airflow.
+
+```{=html}
+<link rel="stylesheet" href="minigames/seed-cleaning/seed-cleaning.css">
+<div id="sc-mount"></div>
+<div class="sc-dev-bar">
+  <label for="sc-lot">Lot</label>
+  <select id="sc-lot">
+    <option value="1">Lot 01 / mixed samara</option>
+    <option value="2">Lot 02 / fleshy, pulp present</option>
+    <option value="3">Lot 03 / fine seed, chaff heavy</option>
+  </select>
+  <button id="sc-remount" type="button">Remount</button>
+</div>
+<pre id="sc-out" hidden></pre>
+<style>
+.sc-dev-bar{display:flex;gap:10px;align-items:center;margin:12px 0;
+  font:12px ui-monospace,Menlo,Consolas,monospace}
+.sc-dev-bar select,.sc-dev-bar button{background:#26221a;color:#ded3b2;
+  border:1px solid #8a7a4a;padding:5px 8px;font:inherit;border-radius:2px;cursor:pointer}
+#sc-out{background:#15120d;border:1px solid #4a4335;padding:12px;font-size:11px;
+  color:#9fc08a;max-height:300px;overflow:auto;white-space:pre-wrap}
+#sc-out[hidden]{display:none}
+</style>
+<script src="minigames/seed-cleaning/seed-cleaning.js"></script>
+<script>
+(function(){
+  var sel=document.getElementById('sc-lot'), out=document.getElementById('sc-out'),
+      mountEl=document.getElementById('sc-mount'), handle=null;
+  function h(s){var x=2166136261,i;for(i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619);}return x>>>0;}
+  function rngOf(n){return function(){n=(n+0x6D2B79F5)|0;var t=Math.imul(n^(n>>>15),1|n);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
+  // Placeholder lots. The host game supplies real ones, with the seed and the
+  // unit list coming from the player's actual seed store.
+  var PROFILE={
+    '1':{spec:[['winged',52],['winged',14],['hard',10],['chaff',30],['grit',8]],type:'samara'},
+    '2':{spec:[['fleshy',44],['fleshy',16],['hard',18],['chaff',28],['grit',6]],type:'drupe'},
+    '3':{spec:[['naked',40],['naked',12],['chaff',40],['grit',12]],type:'achene'}
+  };
+  function makeLot(k){
+    var seed=h('radicle-lot-'+k)|0, r=rngOf(seed), p=PROFILE[k], units=[], i=0;
+    p.spec.forEach(function(row){
+      for(var n=0;n<row[1];n++){
+        if(units.length>=120) return;
+        var wr=row[0];
+        var truth=(wr==='chaff'||wr==='grit')?'chaff':(r()<0.22?'empty':'sound');
+        units.push({id:'u'+String(i++).padStart(3,'0'),wrapper:wr,truth:truth,
+          internal:{condition:wr==='grit'?'grit':truth}});
+      }
+    });
+    return {seed:seed,units:units,unitType:p.type};
+  }
+  function mount(){
+    if(handle) handle.destroy();
+    out.hidden=true; out.textContent='';
+    handle=window.RadicleSeedCleaning.mount(mountEl,makeLot(sel.value),function(rep){
+      out.hidden=false;
+      out.textContent='=== HOST GAME / CLEANING MANIFEST ===\n'+JSON.stringify(rep,null,2);
+    });
+  }
+  sel.addEventListener('change',mount);
+  document.getElementById('sc-remount').addEventListener('click',mount);
+  mount();
+})();
+</script>
+```

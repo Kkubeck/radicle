@@ -1,0 +1,53 @@
+/* Radicle seed-cleaning bench.
+ * Palette pulled a few degrees warmer than the existing lab-bench art:
+ * cream enamel, brass edging, mustard and olive, amber lamp glow, green CRT.
+ * Scoped to .sc-root so it cannot leak into the host page. */
+.sc-root{
+  --enamel:#1d1a14; --enamel-hi:#26221a; --brass:#8a7a4a; --rule:#4a4335;
+  --cream:#ded3b2; --dim:#b5aa8c; --mustard:#c9a227; --olive:#8fa07a;
+  --crt:#9fc08a; --warn:#c98a6a;
+  background:var(--enamel); color:var(--cream); border:1px solid var(--brass);
+  border-radius:4px; padding:14px;
+  font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;
+}
+.sc-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+  border-bottom:1px solid var(--rule);padding-bottom:9px;margin-bottom:12px}
+.sc-title{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--olive)}
+.sc-status{font-size:12px;color:var(--dim);flex:1;min-width:220px}
+.sc-body{display:flex;gap:15px;align-items:flex-start;flex-wrap:wrap}
+.sc-stage{flex:0 0 auto}
+.sc-canvas{background:#120f0a;border:1px solid var(--rule);border-radius:3px;
+  display:block;cursor:grab;touch-action:none}
+.sc-canvas:active{cursor:grabbing}
+.sc-canvas:focus-visible{outline:2px solid var(--mustard);outline-offset:2px}
+.sc-kbd-hint{font-size:11px;color:#8d8369;margin:7px 0 0;max-width:560px}
+.sc-panel{flex:1 1 236px;min-width:236px;display:flex;flex-direction:column;gap:11px}
+.sc-fs{border:1px solid var(--rule);border-radius:3px;margin:0;padding:9px 11px}
+.sc-fs legend{font-size:10px;letter-spacing:.17em;text-transform:uppercase;
+  color:var(--olive);padding:0 5px}
+.sc-fs label{display:block;font-size:11px;color:var(--dim);margin:8px 0 3px}
+.sc-fs input[type=range]{width:100%;accent-color:var(--mustard)}
+.sc-fs input[type=range]:disabled{opacity:.35}
+.sc-fs select{width:100%;background:var(--enamel-hi);color:var(--cream);
+  border:1px solid var(--rule);padding:5px;font:inherit;font-size:12px;border-radius:2px}
+.sc-modes,.sc-bin-row{display:flex;gap:6px;margin-top:3px}
+.sc-root button{background:var(--enamel-hi);color:var(--cream);border:1px solid var(--brass);
+  border-radius:2px;padding:6px 7px;font:inherit;font-size:11px;cursor:pointer;flex:1}
+.sc-root button:hover:not(:disabled){background:#312b20}
+.sc-root button:disabled{opacity:.52;cursor:default}
+.sc-root button:focus-visible{outline:2px solid var(--mustard);outline-offset:1px}
+.sc-mode[aria-pressed=true]{background:#3c4430;border-color:var(--olive);color:#efe6c6}
+.sc-bin-sound{border-color:#9a8a3e}
+.sc-bin-questionable{border-color:#8a7a4a}
+.sc-bin-chaff{border-color:#5f5947}
+.sc-small{font-size:10px!important;padding:5px 6px!important}
+.sc-commit{width:100%;background:#3c4430!important;border-color:var(--olive)!important;
+  padding:9px!important;letter-spacing:.1em;text-transform:uppercase}
+.sc-frac-row{display:flex;justify-content:space-between;gap:10px;
+  padding:2px 0;border-bottom:1px solid #262319;font-size:11px}
+.sc-frac-row:last-child{border-bottom:0}
+.sc-frac-row span{color:var(--dim)}
+.sc-frac-row b{color:var(--crt);font-weight:500;font-variant-numeric:tabular-nums}
+.sc-frac-consumed b{color:var(--warn)}
+.sc-insp{font-size:11px;color:var(--dim);min-height:34px;margin-bottom:6px}
+@media (max-width:720px){.sc-body{flex-direction:column}.sc-canvas{width:100%;height:auto}}
